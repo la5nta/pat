@@ -35,8 +35,6 @@ import (
 	"github.com/la5nta/wl2k-go/transport"
 	"github.com/la5nta/wl2k-go/transport/ardop"
 	"github.com/la5nta/wl2k-go/transport/ax25"
-	"github.com/la5nta/wl2k-go/transport/ax25/agwpe"
-	"github.com/n8jja/Pat-Vara/vara"
 )
 
 const (
@@ -92,12 +90,9 @@ type App struct {
 	websocketHub WSHub
 
 	// Persistent modem connections
-	ardop  *ardop.TNC
-	agwpe  *agwpe.TNCPort
+	modems *ModemHub
 	pactor *pactor.Modem
 	ptb    *ptb.Modem
-	varaHF *vara.Modem
-	varaFM *vara.Modem
 
 	rigs map[string]rig
 
@@ -179,6 +174,7 @@ func (a *App) Run(ctx context.Context, cmd Command, args []string) {
 	debug.Printf("Event log file is\t'%s'", a.options.EventLogPath)
 	directories.MigrateLegacyDataDir()
 
+	a.modems = a.newModemHub()
 	a.listenHub = NewListenerHub(a)
 	a.listenHub.websocketHub = a.websocketHub
 	a.promptHub = NewPromptHub()
@@ -335,8 +331,8 @@ func (a *App) ActiveListeners() []string {
 
 func (a *App) Heard() map[string][]Heard {
 	heard := make(map[string][]Heard)
-	if a.ardop != nil {
-		for callsign, time := range a.ardop.Heard() {
+	if tnc, ok := a.modems.Current(MethodArdop).(*ardop.TNC); ok {
+		for callsign, time := range tnc.Heard() {
 			heard[MethodArdop] = append(heard[MethodArdop], Heard{
 				Callsign: callsign,
 				Time:     time,
@@ -395,11 +391,7 @@ func (a *App) Close() {
 	a.listenHub.Close()
 
 	debug.Printf("Closing modems")
-	if a.ardop != nil {
-		if err := a.ardop.Close(); err != nil {
-			log.Printf("Failure to close ardop TNC: %s", err)
-		}
-	}
+	a.modems.Close()
 	if a.pactor != nil {
 		if err := a.pactor.Close(); err != nil {
 			log.Printf("Failure to close pactor modem: %s", err)
@@ -408,21 +400,6 @@ func (a *App) Close() {
 	if a.ptb != nil {
 		if err := a.ptb.Close(); err != nil {
 			log.Printf("Failure to close ptb modem: %s", err)
-		}
-	}
-	if a.varaFM != nil {
-		if err := a.varaFM.Close(); err != nil {
-			log.Printf("Failure to close varafm modem: %s", err)
-		}
-	}
-	if a.varaHF != nil {
-		if err := a.varaHF.Close(); err != nil {
-			log.Printf("Failure to close varahf modem: %s", err)
-		}
-	}
-	if a.agwpe != nil {
-		if err := a.agwpe.Close(); err != nil {
-			log.Printf("Failure to close AGWPE TNC: %s", err)
 		}
 	}
 

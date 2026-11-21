@@ -17,6 +17,7 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/la5nta/pat/api/types"
@@ -92,6 +93,8 @@ type App struct {
 	modems *ModemHub
 
 	rigs map[string]rig
+
+	rmsListMu sync.Mutex // guards the RMS list cache file
 
 	predictor propagation.Predictor
 
@@ -413,6 +416,11 @@ func (a *App) onServiceMessageReceived(msg *fbb.Message) {
 			log.Println(r)
 		}
 	}()
+
+	// RMS list replies are large JSON documents. Apply them without printing the body.
+	if a.applyRMSListReply(msg) {
+		return
+	}
 
 	// Write all service messages to the log
 	body, _ := msg.Body()

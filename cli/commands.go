@@ -115,7 +115,8 @@ var Commands = []app.Command{
 		Options: map[string]string{
 			"--mode, -m":              "Mode filter.",
 			"--band, -b":              "Band filter (e.g. '80m').",
-			"--force-download, -d":    "Force download of latest list from winlink.org.",
+			"--force-download, -d":    "Force download of latest list from winlink.org. Only the given --mode is updated, if set.",
+			"--request-via-radio, -r": "Post a request for an updated list for the given mode (e.g. varahf, or anyall) to the outbox. The reply updates that mode on next receive.",
 			"--sort-distance, -s":     "Sort by distance",
 			"--sort-link-quality, -q": "Sort by predicted link quality (requires VOACAP)",
 		},

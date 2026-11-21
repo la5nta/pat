@@ -16,6 +16,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -120,7 +121,17 @@ type GatewayStatus struct {
 	ServerName string    `json:"ServerName"`
 	ErrorCode  int       `json:"ErrorCode"`
 	Gateways   []Gateway `json:"Gateways"`
+
+	// Embedded is set if the list is based on the embedded one. Not part of the API.
+	Embedded bool `json:"Embedded,omitempty"`
+	// Retried is the last attempt to replace an embedded list. Not part of the API.
+	Retried time.Time `json:"Retried,omitzero"`
+
+	ResponseStatus responseStatus
 }
+
+// Err returns the error reported by the API, if any.
+func (s GatewayStatus) Err() error { return s.ResponseStatus.errorOrNil() }
 
 type Gateway struct {
 	Callsign      string
@@ -196,37 +207,35 @@ func getGatewayStatusEmbedded() (io.ReadCloser, error) {
 	return gzip.NewReader(bytes.NewReader(embeddedGatewayStatus))
 }
 
-// GetGatewayStatusCached fetches the gateway status list, either from a cache file or by downloading it.
+// LocalGatewayStatus returns the cached gateway status list without downloading it.
 //
-// If error occurs while downloading, it will fall back to the embedded gateway status information.
-func GetGatewayStatusCached(ctx context.Context, cacheFile string, forceDownload bool, serviceCodes ...string) (io.ReadCloser, error) {
-	if !forceDownload {
-		file, err := os.Open(cacheFile)
-		if err == nil {
-			return file, nil
+// If the cache is missing or unreadable, the channels in the embedded list with a service code accepted
+// by keep are returned.
+func LocalGatewayStatus(cacheFile string, keep func(serviceCode string) bool) (GatewayStatus, error) {
+	var status GatewayStatus
+	if b, err := os.ReadFile(cacheFile); err == nil {
+		if err = json.Unmarshal(b, &status); err == nil {
+			return status, nil
 		}
+		log.Printf("Ignoring unreadable gateway status cache: %v", err)
 	}
-
-	log.Println("Downloading latest gateway status information...")
-	fresh, err := GetGatewayStatus(ctx, "", 48, serviceCodes...)
-	if !forceDownload && err != nil {
-		// If user didn't explicitly request a forced download, fail gracefully with the embedded dataset.
-		log.Printf("Download failed: %v", err)
-		log.Println("Loading embedded gateway status information")
-		fresh, err = getGatewayStatusEmbedded()
-	}
+	r, err := getGatewayStatusEmbedded()
 	if err != nil {
-		return nil, err
+		return GatewayStatus{}, err
 	}
-
-	file, err := os.Create(cacheFile)
-	if err != nil {
-		return nil, err
+	defer r.Close()
+	status = GatewayStatus{}
+	err = json.NewDecoder(r).Decode(&status)
+	status.Embedded = true
+	for i := range status.Gateways {
+		gw := &status.Gateways[i]
+		gw.Channels = slices.DeleteFunc(gw.Channels, func(ch GatewayChannel) bool { return !keep(ch.ServiceCode) })
 	}
-	_, err = io.Copy(file, fresh)
-	file.Seek(0, 0)
-	return file, err
+	return status, err
 }
+
+// MarshalJSON mirrors UnmarshalJSON, so a decoded list can be written back to the cache.
+func (t RFC1123Time) MarshalJSON() ([]byte, error) { return json.Marshal(t.Format(time.RFC1123)) }
 
 func (t *RFC1123Time) UnmarshalJSON(b []byte) (err error) {
 	var str string

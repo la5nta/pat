@@ -188,7 +188,8 @@ export class FormCatalog {
 
   _onFormLaunching(target) {
     $('#selectForm').modal('hide');
-    this.composer.startPolling();
-    window.open(target);
+    const formInstanceKey = this.composer.startPolling();
+    const separator = target.includes('?') ? '&' : '?';
+    window.open(`${target}${separator}forminstance=${formInstanceKey}`);
   }
 }

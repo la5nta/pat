@@ -1,4 +1,4 @@
-import { alert, isImageSuffix, formatFileSize, formXmlToFormName, setCookie, deleteCookie } from '../utils/index.js';
+import { alert, isImageSuffix, formatFileSize, formXmlToFormName } from '../utils/index.js';
 
 const tokenfieldConfig = {
   delimiter: [',', ';', ' '], // Must be in sync with SplitFunc (utils.go)
@@ -13,19 +13,20 @@ export class Composer {
   }
 
   startPolling() {
-    setCookie('forminstance', Math.floor(Math.random() * 1000000000), 1);
+    this.formInstanceKey = Math.floor(Math.random() * 1000000000);
     this._poll();
+    return this.formInstanceKey;
   }
 
   _forgetPolling() {
     window.clearTimeout(this.pollTimer);
-    deleteCookie('forminstance');
+    delete this.formInstanceKey;
   }
 
   _poll() {
     $.ajax({
       method: 'GET',
-      url: '/api/form',
+      url: `/api/form?forminstance=${encodeURIComponent(this.formInstanceKey)}`,
       dataType: 'json',
       success: (data) => {
         // TODO: Should verify forminstance key in case of multi-user scenario
@@ -88,6 +89,10 @@ export class Composer {
       const inReplyTo = $('#composer').data('in-reply-to');
       if (inReplyTo) {
         formData.append('in_reply_to', inReplyTo);
+      }
+
+      if (this.formInstanceKey) {
+        formData.append('forminstance', this.formInstanceKey);
       }
 
       // Set some defaults that makes the message pass validation
@@ -398,8 +403,17 @@ export class Composer {
               null
             );
             if (replyTmpl && replyTmpl.stringValue) {
-              window.setTimeout(() => this.startPolling(), 500);
-              open(attachUrl + '?rendertohtml=true&in-reply-to=' + encodeURIComponent(folder + '/' + mid));
+              // Start polling before opening the form so the forminstance
+              // key is available both to the server rendering the form and to
+              // the form's action URL.
+              const formInstanceKey = this.startPolling();
+              open(
+                attachUrl +
+                  '?rendertohtml=true&in-reply-to=' +
+                  encodeURIComponent(folder + '/' + mid) +
+                  '&forminstance=' +
+                  formInstanceKey
+              );
             }
           }
         },

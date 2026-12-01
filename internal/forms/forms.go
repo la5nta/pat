@@ -137,6 +137,15 @@ func (m *Manager) GetFormsCatalogHandler(w http.ResponseWriter, r *http.Request)
 	_ = json.NewEncoder(w).Encode(formFolder)
 }
 
+// FormInstanceKey returns the form instance key carried in the request URL.
+//
+// The key is carried in the form's action URL because a CSP-sandboxed form
+// document has an opaque origin, making its POST requests cross-site. Cookies
+// (in particular the SameSite=Lax default) are not reliable for such requests.
+func FormInstanceKey(r *http.Request) string {
+	return r.URL.Query().Get("forminstance")
+}
+
 // PostFormDataHandler handles both HTML form submissions and text-only template submissions.
 // The handler detects the content type and processes accordingly, storing the results in
 // the forms map for retrieval by other browser tabs.
@@ -149,10 +158,10 @@ func (m *Manager) PostFormDataHandler(mboxRoot string) http.HandlerFunc {
 			log.Printf("template query param missing %s %s", r.Method, r.URL.Path)
 			return
 		}
-		formInstanceKey, err := r.Cookie("forminstance")
-		if err != nil {
-			http.Error(w, err.Error(), http.StatusBadRequest)
-			log.Printf("missing cookie %s %s", templatePath, r.URL)
+		formInstanceKey := FormInstanceKey(r)
+		if formInstanceKey == "" {
+			http.Error(w, "missing forminstance key", http.StatusBadRequest)
+			log.Printf("missing forminstance key %s %s", templatePath, r.URL)
 			return
 		}
 
@@ -237,7 +246,7 @@ func (m *Manager) PostFormDataHandler(mboxRoot string) http.HandlerFunc {
 
 		// Save the result for the front-end to retrieve
 		m.postedFormData.mu.Lock()
-		m.postedFormData.m[formInstanceKey.Value] = msg
+		m.postedFormData.m[formInstanceKey] = msg
 		m.postedFormData.mu.Unlock()
 		m.cleanupOldFormData()
 
@@ -247,13 +256,13 @@ func (m *Manager) PostFormDataHandler(mboxRoot string) http.HandlerFunc {
 
 // GetFormDataHandler is the counterpart to PostFormDataHandler. Returns the form field values to the frontend
 func (m *Manager) GetFormDataHandler(w http.ResponseWriter, r *http.Request) {
-	formInstanceKey, err := r.Cookie("forminstance")
-	if err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
-		log.Printf("missing cookie %s %s", formInstanceKey, r.URL)
+	formInstanceKey := FormInstanceKey(r)
+	if formInstanceKey == "" {
+		http.Error(w, "missing forminstance key", http.StatusBadRequest)
+		log.Printf("missing forminstance key %s", r.URL)
 		return
 	}
-	v, ok := m.GetPostedFormData(formInstanceKey.Value)
+	v, ok := m.GetPostedFormData(formInstanceKey)
 	if !ok {
 		http.NotFound(w, r)
 		return
@@ -373,7 +382,14 @@ func (m *Manager) GetFormTemplateHandler(mboxRoot string) http.HandlerFunc {
 		// unresolved, the literal ends up verbatim in the composed message
 		// (issue #567).
 		formVars := m.defaultFormValues(r.URL.Query().Get("in-reply-to") != "")
-		responseText, err := m.fillFormTemplate(formPath, nil, "/api/form?"+r.URL.Query().Encode(), formVars)
+		query := r.URL.Query()
+		// Carry the form instance key in the form's action URL. The form
+		// document is sandboxed, so its POST is cross-site and cookies are
+		// not reliable for it (issue #570).
+		if key := FormInstanceKey(r); key != "" {
+			query.Set("forminstance", key)
+		}
+		responseText, err := m.fillFormTemplate(formPath, nil, "/api/form?"+query.Encode(), formVars)
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			log.Printf("problem filling form template file %s %s: can't open template %s. Err: %s", r.Method, r.URL.Path, formPath, err)
@@ -471,7 +487,7 @@ func (m *Manager) downloadAndUnzipForms(ctx context.Context, downloadLink string
 }
 
 // RenderForm finds the associated form and returns the filled-in form in HTML given the contents of a form attachment
-func (m *Manager) RenderForm(data []byte, inReplyToMsg *fbb.Message, inReplyToPath string) (string, error) {
+func (m *Manager) RenderForm(data []byte, inReplyToMsg *fbb.Message, inReplyToPath, formInstanceKey string) (string, error) {
 	type Node struct {
 		XMLName xml.Name
 		Content []byte `xml:",innerxml"`
@@ -525,7 +541,14 @@ func (m *Manager) RenderForm(data []byte, inReplyToMsg *fbb.Message, inReplyToPa
 		if err != nil {
 			return "", fmt.Errorf("failed to read referenced reply template: %w", err)
 		}
-		submitURL := "/api/form?in-reply-to=" + url.QueryEscape(inReplyToPath) + "&template=" + url.QueryEscape(m.rel(template.Path))
+		submitQuery := url.Values{
+			"in-reply-to": {inReplyToPath},
+			"template":    {m.rel(template.Path)},
+		}
+		if formInstanceKey != "" {
+			submitQuery.Set("forminstance", formInstanceKey)
+		}
+		submitURL := "/api/form?" + submitQuery.Encode()
 		return m.fillFormTemplate(template.InputFormPath, inReplyToMsg, submitURL, formVars)
 	default:
 		displayForm := formParams["display_form"]

@@ -21,6 +21,7 @@ import (
 	"github.com/la5nta/pat/app"
 	"github.com/la5nta/pat/internal/debug"
 	"github.com/la5nta/pat/internal/directories"
+	"github.com/la5nta/pat/internal/forms"
 	"github.com/la5nta/wl2k-go/fbb"
 	"github.com/la5nta/wl2k-go/mailbox"
 
@@ -187,7 +188,11 @@ func (h Handler) attachmentHandler(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 		}
-		formRendered, err := h.FormsManager().RenderForm(f.Data(), inReplyToMsg, inReplyTo)
+		formInstanceKey := forms.FormInstanceKey(r)
+		// TODO: Reply forms are rendered here rather than through
+		// GetFormTemplateHandler. Unify the two form-serving paths so the
+		// submit URL and form instance key handling live in one place.
+		formRendered, err := h.FormsManager().RenderForm(f.Data(), inReplyToMsg, inReplyTo, formInstanceKey)
 		if err != nil {
 			log.Println(err)
 			http.Error(w, err.Error(), http.StatusInternalServerError)
@@ -286,15 +291,15 @@ func (h Handler) postOutboundMessageHandler(w http.ResponseWriter, r *http.Reque
 		}
 	}
 
-	if cookie, err := r.Cookie("forminstance"); err == nil {
+	if formInstanceKey := r.PostFormValue("forminstance"); formInstanceKey != "" {
 		// We must add the attachment files here because it is impossible
 		// for the frontend to dynamically add form files due to legacy
 		// security vulnerabilities in older HTML specs.
 		// The rest of the form data (to, subject, body etc) is added by
 		// the frontend.
-		formData, ok := h.FormsManager().GetPostedFormData(cookie.Value)
+		formData, ok := h.FormsManager().GetPostedFormData(formInstanceKey)
 		if !ok {
-			debug.Printf("form instance key (%q) not valid", cookie.Value)
+			debug.Printf("form instance key (%q) not valid", formInstanceKey)
 			http.Error(w, "form instance key not valid", http.StatusBadRequest)
 			return
 		}

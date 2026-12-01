@@ -11,7 +11,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/harenber/Pat-PTB"
 	"github.com/la5nta/pat/cfg"
 	"github.com/la5nta/wl2k-go/rigcontrol/hamlib"
 	"github.com/la5nta/wl2k-go/transport/ardop"
@@ -202,17 +201,14 @@ type PTBListener struct {
 	a interface {
 		Config() cfg.Config
 		VFOForRig(string) (hamlib.VFO, bool)
-		PTB() (*ptb.Modem, error)
+		listenModem(string) (Modem, net.Listener, error)
 	}
 }
 
 func (l PTBListener) Name() string { return MethodPactorPTB }
 func (l PTBListener) Init() (net.Listener, error) {
-	m, err := l.a.PTB()
-	if err != nil {
-		return nil, err
-	}
-	return m.NewListener()
+	_, ln, err := l.a.listenModem(MethodPactorPTB)
+	return ln, err
 }
 func (l PTBListener) CurrentFreq() (Frequency, bool) {
 	if rig, ok := l.a.VFOForRig(l.a.Config().Pactor.Rig); ok {

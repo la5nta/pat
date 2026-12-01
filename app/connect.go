@@ -259,6 +259,7 @@ func (a *App) newModemHub() *ModemHub {
 		MethodVaraFM:        a.openVARAFM,
 		MethodAX25AGWPE:     a.openAGWPE,
 		MethodPactorSerial:  a.openPactor,
+		MethodPactorPTB:     a.openPTB,
 		MethodTelnet:        statelessOpener(telnet.DefaultDialer, a.listenTelnet),
 		MethodAX25Linux:     statelessOpener(ax25.DefaultDialer, a.listenAX25Linux),
 		MethodAX25SerialTNC: statelessOpener(ax25.DefaultDialer, nil),
@@ -396,40 +397,40 @@ func (p *pactorModem) Close() error {
 	return err
 }
 
-// PTB returns the initialized PTB HF modem, initializing it if necessary.
-func (a *App) PTB() (*ptb.Modem, error) {
-	if err := a.initPTB(); err != nil {
-		return nil, err
+type ptbModem struct{ *ptb.Modem }
+
+func (a *App) openPTB() (Modem, error) {
+	addr := a.config.PactorPTB.Addr
+	// Empty dataAddr: ptb derives it as the command port + 1.
+	m, err := ptb.OpenTCP(addr, "", a.options.MyCall)
+	if err != nil {
+		return nil, fmt.Errorf("PTB modem initialization failed: %w", err)
 	}
-	return a.ptb, nil
+	if debug.Enabled() {
+		m.SetDebug(true)
+	}
+	log.Printf("PTB modem initialized at %s", addr)
+	return ptbModem{m}, nil
 }
 
-func (a *App) initPTB() error {
-	if a.ptb != nil && a.ptb.Ping() == nil {
-		return nil
-	}
-
-	if a.ptb != nil {
-		a.ptb.Close()
-	}
-
-	addr := a.config.PactorPTB.Addr
-
-	// Empty dataAddr: ptb derives it as the command port + 1.
-	var err error
-	a.ptb, err = ptb.OpenTCP(addr, "", a.options.MyCall)
+func (m ptbModem) Listen() (net.Listener, error) {
+	ln, err := m.NewListener()
 	if err != nil {
-		return fmt.Errorf("PTB modem initialization failed: %w", err)
+		return nil, err
 	}
+	return ln, nil
+}
 
-	// Enable debug if needed
-	if debug.Enabled() {
-		a.ptb.SetDebug(true)
+func (m ptbModem) DialURLContext(ctx context.Context, url *transport.URL) (net.Conn, error) {
+	// PTB's dial ignores ctx; closing the modem is the only way to abort it.
+	stop := context.AfterFunc(ctx, func() { m.Close() })
+	defer stop()
+	conn, err := m.DialURL(url)
+	if err == nil && ctx.Err() != nil {
+		conn.Close()
+		return nil, ctx.Err()
 	}
-
-	transport.RegisterDialer(MethodPactorPTB, a.ptb)
-	log.Printf("PTB modem initialized at %s", addr)
-	return nil
+	return conn, err
 }
 
 type varaModem struct{ *vara.Modem }

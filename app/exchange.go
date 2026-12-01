@@ -275,7 +275,7 @@ func (a *App) AbortActiveConnection(dirty bool) (ok bool) {
 	varaFM, _ := a.modems.Current(MethodVaraFM).(varaModem)
 	varaHF, _ := a.modems.Current(MethodVaraHF).(varaModem)
 	var ptc *pactor.Modem
-	if p, ok := a.modems.Current(MethodPactor).(*pactorModem); ok {
+	if p, ok := a.modems.Current(MethodPactorSerial).(*pactorModem); ok {
 		ptc = p.modem()
 	}
 	switch {

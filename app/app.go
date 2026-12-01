@@ -19,7 +19,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/harenber/Pat-PTB"
 	"github.com/la5nta/pat/api/types"
 	"github.com/la5nta/pat/cfg"
 	"github.com/la5nta/pat/internal/buildinfo"
@@ -90,7 +89,6 @@ type App struct {
 
 	// Persistent modem connections
 	modems *ModemHub
-	ptb    *ptb.Modem
 
 	rigs map[string]rig
 
@@ -390,11 +388,6 @@ func (a *App) Close() {
 
 	debug.Printf("Closing modems")
 	a.modems.Close()
-	if a.ptb != nil {
-		if err := a.ptb.Close(); err != nil {
-			log.Printf("Failure to close ptb modem: %s", err)
-		}
-	}
 
 	// Close rigs
 	debug.Printf("Closing rigs")

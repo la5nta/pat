@@ -138,12 +138,14 @@ func NewHandler(app *app.App) *Handler {
 // fetch/XHR to same-origin endpoints carries no cookies and is rejected.
 // allow-forms and allow-scripts are retained so interactive Winlink forms
 // continue to function: scripts run, and native <form> POSTs reach /api/form.
+// allow-downloads lets forms save their data (e.g. the ICS214A "Save form
+// data" button); user activation is still required.
 //
 // Access-Control-Allow-Origin: null mirrors the attachment handler, allowing
 // sandboxed resources to reference each other (null-origin cross-origin reads).
 func sandboxHandler(h http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Security-Policy", "sandbox allow-forms allow-modals allow-orientation-lock allow-pointer-lock allow-popups allow-presentation allow-scripts")
+		w.Header().Set("Content-Security-Policy", "sandbox allow-downloads allow-forms allow-modals allow-orientation-lock allow-pointer-lock allow-popups allow-presentation allow-scripts")
 		w.Header().Set("Access-Control-Allow-Origin", "null")
 		h(w, r)
 	}

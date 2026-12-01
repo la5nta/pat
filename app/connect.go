@@ -356,7 +356,9 @@ func (p *pactorModem) DialURLContext(ctx context.Context, url *transport.URL) (n
 	// The PTC call ignores ctx; closing the modem is the only way to abort it.
 	stop := context.AfterFunc(ctx, func() { ptc.Close() })
 	defer stop()
-	conn, err := ptc.DialURL(url)
+	ptcURL := *url
+	ptcURL.Scheme = MethodPactor // ptc-go rejects pactor+serial.
+	conn, err := ptc.DialURL(&ptcURL)
 	if err == nil && ctx.Err() != nil {
 		return nil, ctx.Err()
 	}

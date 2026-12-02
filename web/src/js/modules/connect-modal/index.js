@@ -587,13 +587,18 @@ class ConnectModal {
     localStorage.setItem(`pat_connect_url_${this.mycall}`, url);
     $('#connectModal').modal('hide');
 
-    $.getJSON('/api/connect?url=' + encodeURIComponent(url), function(data) {
-      if (data.NumReceived == 0) {
-        window.setTimeout(function() {
-          alert('No new messages.');
-        }, 1000);
-      }
-    }).fail(function() {
+    $.post(
+      '/api/connect?url=' + encodeURIComponent(url),
+      {},
+      function (data) {
+        if (data.NumReceived == 0) {
+          window.setTimeout(function () {
+            alert('No new messages.');
+          }, 1000);
+        }
+      },
+      'json'
+    ).fail(function () {
       alert('Connect failed. See console for detailed information.');
     });
   }

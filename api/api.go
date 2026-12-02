@@ -76,19 +76,27 @@ func ListenAndServe(ctx context.Context, a *app.App, addr string) error {
 }
 
 type Handler struct {
+	http.Handler
 	*app.App
 	wsHub *WSHub
-	r     *mux.Router
 }
 
-func (h Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) { h.r.ServeHTTP(w, r) }
-
 func NewHandler(app *app.App) *Handler {
-	r := mux.NewRouter()
-	h := &Handler{app, NewWSHub(app), r}
+	// Sandboxed forms post their data to /api/form, so that one path is
+	// exempt from the cross-origin check. All other unsafe endpoints remain
+	// protected.
+	csrf := http.NewCrossOriginProtection()
+	csrf.AddInsecureBypassPattern("/api/form")
 
-	r.HandleFunc("/api/connect", h.ConnectHandler)
-	r.HandleFunc("/api/disconnect", h.DisconnectHandler)
+	r := mux.NewRouter()
+	h := &Handler{
+		Handler: csrf.Handler(r),
+		App:     app,
+		wsHub:   NewWSHub(app),
+	}
+
+	r.HandleFunc("/api/connect", h.ConnectHandler).Methods("POST")
+	r.HandleFunc("/api/disconnect", h.DisconnectHandler).Methods("POST")
 
 	r.HandleFunc("/api/mailbox/{box}", h.mailboxHandler).Methods("GET")
 	r.HandleFunc("/api/mailbox/{box}/{mid}", h.messageHandler).Methods("GET")
@@ -131,18 +139,26 @@ func NewHandler(app *app.App) *Handler {
 	return h
 }
 
-// sandboxHandler wraps h to apply a Content-Security-Policy sandbox directive,
-// preventing untrusted content (e.g. Winlink form HTML/JS) from making
-// credentialed same-origin requests to /api/ endpoints.
-// The absence of allow-same-origin gives the response a null origin, so
-// fetch/XHR to same-origin endpoints carries no cookies and is rejected.
-// allow-forms and allow-scripts are retained so interactive Winlink forms
-// continue to function: scripts run, and native <form> POSTs reach /api/form.
-// allow-downloads lets forms save their data (e.g. the ICS214A "Save form
-// data" button); user activation is still required.
+// sandboxHandler wraps h with a Content-Security-Policy sandbox
+// directive. The missing allow-same-origin gives the document an opaque
+// origin. It cannot read Pat's API responses, use Pat's cookies, or
+// access same-origin DOM or storage. That is browser-side isolation,
+// not request authorization.
 //
-// Access-Control-Allow-Origin: null mirrors the attachment handler, allowing
-// sandboxed resources to reference each other (null-origin cross-origin reads).
+// Sandboxed forms can still submit native forms and make simple
+// cross-origin POSTs (fetch/sendBeacon) or GET requests. allow-forms
+// and allow-scripts are required for legitimate Winlink forms, so the
+// server-side CrossOriginProtection middleware (see NewHandler) is what
+// rejects unsafe requests from these cross-site/null-origin contexts.
+// /api/form is the one exempt path, since that is where forms submit
+// their data.
+//
+// allow-downloads lets forms save their data (e.g. the ICS214A
+// "Save form data" button); user activation is still required.
+//
+// Access-Control-Allow-Origin: null mirrors the attachment handler,
+// allowing sandboxed resources to reference each other (null-origin
+// cross-origin reads).
 func sandboxHandler(h http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Security-Policy", "sandbox allow-downloads allow-forms allow-modals allow-orientation-lock allow-pointer-lock allow-popups allow-presentation allow-scripts")

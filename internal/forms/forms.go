@@ -20,6 +20,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -696,15 +697,65 @@ func (m *Manager) gpsPos() (gpsd.Position, error) {
 	return conn.NextPosTimeout(3 * time.Second)
 }
 
+// formDestURLPrefix matches the submit URLs used by Winlink forms: a
+// FormServer/localhost/127.0.0.1 host followed by a FormPort/8001 port.
+const formDestURLPrefix = `https?://(?:\{FormServer\}|localhost|127\.0\.0\.1):(?:\{FormPort\}|8001)`
+
+var (
+	formDestDoubleQuotedRe   = regexp.MustCompile(`(?i)"` + formDestURLPrefix + `[^"]*"`)
+	formDestSingleQuotedRe   = regexp.MustCompile(`(?i)'` + formDestURLPrefix + `[^']*'`)
+	formDestBacktickQuotedRe = regexp.MustCompile("(?i)`" + formDestURLPrefix + "[^`]*`")
+	formDestUnquotedRe       = regexp.MustCompile(`(?i)(<form\b[^>]*?\saction\s*=\s*)(` + formDestURLPrefix + `[^\s>]*)([\s>])`)
+)
+
+// replaceUnquotedFormDest rewrites an unquoted action attribute to a quoted
+// formDestURL. The replacement contains '=', which is not allowed in an
+// unquoted HTML attribute value.
+func replaceUnquotedFormDest(data, formDestURL string) string {
+	matches := formDestUnquotedRe.FindAllStringSubmatchIndex(data, -1)
+	if len(matches) == 0 {
+		return data
+	}
+	var b strings.Builder
+	last := 0
+	for _, m := range matches {
+		b.WriteString(data[last:m[0]])
+		b.WriteString(data[m[2]:m[3]]) // action attribute prefix
+		b.WriteByte('"')
+		b.WriteString(formDestURL)
+		b.WriteByte('"')
+		b.WriteString(data[m[6]:m[7]]) // trailing whitespace or '>'
+		last = m[1]
+	}
+	b.WriteString(data[last:])
+	return b.String()
+}
+
+// replaceFormDest replaces the form's submit URL with formDestURL.
+//
+// It matches whole quoted or template-literal URLs so forms that hardcode the
+// host or port (and any path after it) are handled too. The trailing literal
+// replacements are a fallback for occurrences the patterns don't cover, such
+// as unquoted JavaScript strings.
+func replaceFormDest(data, formDestURL string) string {
+	data = formDestDoubleQuotedRe.ReplaceAllLiteralString(data, `"`+formDestURL+`"`)
+	data = formDestSingleQuotedRe.ReplaceAllLiteralString(data, `'`+formDestURL+`'`)
+	data = formDestBacktickQuotedRe.ReplaceAllLiteralString(data, "`"+formDestURL+"`")
+	data = replaceUnquotedFormDest(data, formDestURL)
+
+	// This is the previous replacement behavior, kept as a last resort.
+	data = strings.ReplaceAll(data, "http://{FormServer}:{FormPort}", formDestURL)
+	data = strings.ReplaceAll(data, "http://localhost:8001", formDestURL)
+	return data
+}
+
 func (m *Manager) fillFormTemplate(templatePath string, inReplyToMsg *fbb.Message, formDestURL string, formVars map[string]string) (string, error) {
 	data, err := readFile(templatePath)
 	if err != nil {
 		return "", err
 	}
 
-	// Set the "form server" URL
-	data = strings.ReplaceAll(data, "http://{FormServer}:{FormPort}", formDestURL)
-	data = strings.ReplaceAll(data, "http://localhost:8001", formDestURL) // Some Canada BC forms are hardcoded to this URL
+	data = replaceFormDest(data, formDestURL)
 
 	// Substitute insertion tags and variables
 	data = insertionTagReplacer(m, inReplyToMsg, templatePath, "{", "}")(data)

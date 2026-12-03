@@ -84,7 +84,4 @@ func TestSandboxHandlerCSP(t *testing.T) {
 	if strings.Contains(csp, "allow-same-origin") {
 		t.Errorf("Content-Security-Policy %q must not allow same-origin", csp)
 	}
-	if got := rec.Header().Get("Access-Control-Allow-Origin"); got != "null" {
-		t.Errorf("Access-Control-Allow-Origin = %q, want %q", got, "null")
-	}
 }

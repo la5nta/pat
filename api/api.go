@@ -156,13 +156,22 @@ func NewHandler(app *app.App) *Handler {
 // allow-downloads lets forms save their data (e.g. the ICS214A
 // "Save form data" button); user activation is still required.
 //
-// Access-Control-Allow-Origin: null mirrors the attachment handler,
-// allowing sandboxed resources to reference each other (null-origin
-// cross-origin reads).
+// No Access-Control-Allow-Origin is set. Images, CSS, and classic scripts
+// load as no-cors subresources, while fetch/XHR responses remain unreadable
+// from the sandbox's opaque origin.
 func sandboxHandler(h http.HandlerFunc) http.HandlerFunc {
+	csp := "sandbox " + strings.Join([]string{
+		"allow-downloads",
+		"allow-forms",
+		"allow-modals",
+		"allow-orientation-lock",
+		"allow-pointer-lock",
+		"allow-popups",
+		"allow-presentation",
+		"allow-scripts",
+	}, " ")
 	return func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Security-Policy", "sandbox allow-downloads allow-forms allow-modals allow-orientation-lock allow-pointer-lock allow-popups allow-presentation allow-scripts")
-		w.Header().Set("Access-Control-Allow-Origin", "null")
+		w.Header().Set("Content-Security-Policy", csp)
 		h(w, r)
 	}
 }

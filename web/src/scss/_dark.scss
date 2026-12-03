@@ -57,7 +57,8 @@ $dark-states: (
     color: $dark-text;
   }
 
-  a {
+  // Not .btn: link-styled buttons (e.g. the Delete confirm button) keep their own colours.
+  a:not(.btn) {
     color: $dark-link;
 
     &:hover,
@@ -80,8 +81,7 @@ $dark-states: (
   }
 
   .text-muted,
-  .help-block,
-  small.form-text {
+  .help-block {
     color: $dark-text-muted;
   }
 
@@ -309,6 +309,29 @@ $dark-states: (
     color: $dark-text;
   }
 
+  // Validation states (e.g. the connect window's frequency field after a QSY).
+  // Bootstrap 3 has has-success, has-warning and has-error.
+  @each $class, $state in ('success': 'success', 'warning': 'warning', 'error': 'danger') {
+    $colors: map-get($dark-states, $state);
+
+    .has-#{$class} {
+      .form-control {
+        border-color: nth($colors, 3);
+      }
+
+      .input-group-addon {
+        background-color: nth($colors, 1);
+        border-color: nth($colors, 3);
+        color: nth($colors, 3);
+      }
+
+      .help-block,
+      .control-label {
+        color: nth($colors, 3);
+      }
+    }
+  }
+
   .tokenfield {
     .token {
       background-color: $dark-surface-3;
@@ -334,8 +357,11 @@ $dark-states: (
     }
   }
 
-  /* Buttons */
-  .btn-default {
+  /* Buttons. btn-light and btn-secondary are not Bootstrap 3 classes, but
+     the form catalog uses them, so give them the default button look. */
+  .btn-default,
+  .btn-light,
+  .btn-secondary {
     background-color: $dark-surface-3;
     border-color: #4a4d54;
     color: $dark-text;

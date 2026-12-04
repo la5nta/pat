@@ -1,0 +1,8 @@
+* text=auto eol=lf
+
+# Tracked web build output, regenerated from web/src.
+web/dist/** linguist-generated=true
+
+# Fetched by ./make.bash embed.
+internal/propagation/silso/KFprediCM.txt linguist-generated=true
+internal/cmsapi/gateway_status.json.gz binary linguist-generated=true

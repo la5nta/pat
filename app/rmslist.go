@@ -59,13 +59,13 @@ type RMS struct {
 }
 
 func (r RMS) IsMode(mode string) bool {
-	if mode == MethodVaraFM {
+	switch mode {
+	case MethodVaraFM:
 		return strings.HasPrefix(r.Modes, "VARA FM")
-	}
-	if mode == MethodVaraHF {
+	case MethodVaraHF:
 		return strings.HasPrefix(r.Modes, "VARA") && !strings.HasPrefix(r.Modes, "VARA FM")
 	}
-	return strings.Contains(strings.ToLower(r.Modes), mode)
+	return strings.Contains(strings.ToLower(strings.ReplaceAll(r.Modes, " ", "")), strings.ReplaceAll(mode, " ", ""))
 }
 
 func (r RMS) IsBand(band string) bool {
@@ -128,29 +128,21 @@ func (a *App) ReadRMSList(ctx context.Context, forceDownload bool, filterFn func
 		return nil, err
 	}
 
-	// Mercury gateways report as VARA transport with a MERCURY service code.
-	// Surface them as their own mode in the RMS list so they can be told apart
-	// from genuine VARA gateways.
-	isMercury := func(serviceCode, modes string) bool {
-		modes = strings.ToUpper(modes)
-		return strings.EqualFold(serviceCode, "MERCURY") &&
-			strings.HasPrefix(modes, "VARA") &&
-			!strings.HasPrefix(modes, "VARA FM")
-	}
-
 	slice := []RMS{}
 	for _, gw := range status.Gateways {
 		for _, channel := range gw.Channels {
-			modes := channel.SupportedModes
-			if isMercury(channel.ServiceCode, modes) {
-				modes = "Mercury" + modes[4:]
+			modes, ok := rewriteExperimentalMode(channel.ServiceCode, channel.SupportedModes)
+			if !ok {
+				debug.Printf("Skipping %s on %s: mode %q is incompatible with service code %s",
+					gw.Callsign, Frequency(channel.Frequency), channel.SupportedModes, channel.ServiceCode)
+				continue
 			}
 			r := RMS{
 				Callsign:   gw.Callsign,
 				Gridsquare: channel.Gridsquare,
 				Modes:      modes,
 				Freq:       Frequency(channel.Frequency),
-				Dial:       Frequency(channel.Frequency).Dial(channel.SupportedModes),
+				Dial:       dialFrequency(channel),
 			}
 			if chURL := toURL(channel, gw.Callsign); chURL != nil {
 				r.URL = &JSONURL{*chURL}
@@ -243,35 +235,43 @@ func getSSN(ctx context.Context, now time.Time) (int, error) {
 	return int(p.PredictedSSN), fmt.Errorf("failed to find SSN prediction for current month. Using %.0f (%s)", p.PredictedSSN, p.TimeTag)
 }
 
+// dialFrequency returns the RF dial frequency. VARA FM (including VARDEFM)
+// transmits at the channel frequency; HF modes are offset by the audio center.
+func dialFrequency(gc cmsapi.GatewayChannel) Frequency {
+	if toTransport(gc) == MethodVaraFM {
+		return Frequency(gc.Frequency)
+	}
+	return Frequency(gc.Frequency).Dial(gc.SupportedModes)
+}
+
 func toURL(gc cmsapi.GatewayChannel, targetCall string) *url.URL {
-	freq := Frequency(gc.Frequency).Dial(gc.SupportedModes)
+	freq := dialFrequency(gc)
 	chURL, _ := url.Parse(fmt.Sprintf("%s:///%s?freq=%v", toTransport(gc), targetCall, freq.KHz()))
 	addBandwidth(gc, chURL)
 	return chURL
 }
 
 func addBandwidth(gc cmsapi.GatewayChannel, chURL *url.URL) {
+	// VARA FM and VARDEFM set the bandwidth in the modem setup, not in the URL.
+	if toTransport(gc) == MethodVaraFM {
+		return
+	}
 	bw := ""
-	modeF := strings.Fields(gc.SupportedModes)
+	modeF := strings.Fields(strings.ToUpper(gc.SupportedModes))
+	if len(modeF) == 0 {
+		return
+	}
 	switch modeF[0] {
 	case "ARDOP":
 		if len(modeF) > 1 {
 			bw = modeF[1] + "MAX"
 		}
 	case "VARA":
-		if len(modeF) > 1 && modeF[1] == "FM" {
-			// VARA FM should not set bandwidth in connect URL or sent over the command port,
-			// it's set in the VARA Setup dialog
-			bw = ""
+		// VARA HF may be 500, 2750, or none which is implicitly 2300
+		if len(modeF) > 1 {
+			bw = modeF[1]
 		} else {
-			// VARA HF may be 500, 2750, or none which is implicitly 2300
-			if len(modeF) > 1 {
-				if len(modeF) > 1 {
-					bw = modeF[1]
-				}
-			} else {
-				bw = "2300"
-			}
+			bw = "2300"
 		}
 	}
 	if bw != "" {
@@ -284,6 +284,9 @@ func addBandwidth(gc cmsapi.GatewayChannel, chURL *url.URL) {
 var transports = []string{MethodAX25, MethodPactor, MethodArdop, MethodVaraFM, MethodVaraHF}
 
 func toTransport(gc cmsapi.GatewayChannel) string {
+	if m, ok := experimentalModeMapping(gc.ServiceCode); ok && m.urlTransport != "" {
+		return m.urlTransport
+	}
 	modes := strings.ToLower(gc.SupportedModes)
 	for _, transport := range transports {
 		if strings.Contains(modes, "packet") {
@@ -301,4 +304,64 @@ func toTransport(gc cmsapi.GatewayChannel) string {
 		}
 	}
 	return ""
+}
+
+// Experimental service codes use the same underlying transports as PUBLIC,
+// but need distinct labels in the RMS list so they can be told apart.
+//
+// A mapping's transport is both the translation rule and the compatibility
+// filter: a channel announcing a different transport is not reachable through
+// that service code, so it is omitted from the list. Service codes not listed
+// here are passed through unchanged.
+type serviceModeMapping struct {
+	serviceCode   string
+	displayName   string
+	modesPrefix   string // expected prefix of SupportedModes, e.g. "VARA", "ARDOP", "PACKET"
+	excludePrefix string // reject modes starting with this prefix (e.g. "VARA FM")
+	urlTransport  string // actual transport scheme when the announcement is misleading (e.g. MethodVaraFM)
+}
+
+var experimentalModeMappings = []serviceModeMapping{
+	{"AETHER", "Aether HF", "VARA", "VARA FM", ""},
+	{"DATA2G", "Data2G", "VARA", "VARA FM", ""},
+	{"IONHF", "Ion HF", "VARA", "VARA FM", ""},
+	{"MERCURY", "Mercury", "VARA", "VARA FM", ""},
+	{"MODEM73", "MODEM73", "PACKET", "", ""},
+	{"VARDEFM", "VardeFM", "VARA", "", MethodVaraFM}, // VardeFM is an FM modem that announces as plain VARA.
+}
+
+func experimentalModeMapping(serviceCode string) (serviceModeMapping, bool) {
+	for _, m := range experimentalModeMappings {
+		if strings.EqualFold(serviceCode, m.serviceCode) {
+			return m, true
+		}
+	}
+	return serviceModeMapping{}, false
+}
+
+// rewriteExperimentalMode translates the mode label of an experimental service
+// code to its display name. The second return value is false when the channel
+// announces a transport that is incompatible with the service code, in which
+// case the channel should be omitted.
+func rewriteExperimentalMode(serviceCode, modes string) (string, bool) {
+	m, ok := experimentalModeMapping(serviceCode)
+	if !ok {
+		return modes, true
+	}
+	upper := strings.ToUpper(modes)
+	if !strings.HasPrefix(upper, m.modesPrefix) {
+		return "", false
+	}
+	if m.excludePrefix != "" && strings.HasPrefix(upper, m.excludePrefix) {
+		return "", false
+	}
+	label := m.displayName
+	if fields := strings.Fields(upper[len(m.modesPrefix):]); len(fields) > 0 {
+		// Keep only the last field (usually the bandwidth), unless it would
+		// stutter with the display name (e.g. "VardeFM FM").
+		if last := fields[len(fields)-1]; !strings.HasSuffix(strings.ToUpper(label), last) {
+			label += " " + last
+		}
+	}
+	return label, true
 }

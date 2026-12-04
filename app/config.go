@@ -61,7 +61,8 @@ func LoadConfig(cfgPath string, fallback cfg.Config) (config cfg.Config, err err
 	}
 
 	// Ensure ServiceCodes has a default value, and migrate legacy configs that
-	// only requested PUBLIC to the new default (which also includes MERCURY).
+	// only requested PUBLIC to the new default (which also includes the
+	// supported experimental service codes).
 	if len(config.ServiceCodes) == 0 || (len(config.ServiceCodes) == 1 && config.ServiceCodes[0] == "PUBLIC") {
 		config.ServiceCodes = cfg.DefaultConfig.ServiceCodes
 	}

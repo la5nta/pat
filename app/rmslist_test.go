@@ -165,11 +165,75 @@ func Test_toURL(t *testing.T) {
 			},
 			want: parseURL("varafm:///W1AW-10?freq=145510"),
 		},
+		{
+			name: "vardefm announces vara",
+			args: args{
+				channel: cmsapi.GatewayChannel{
+					ServiceCode:    "VARDEFM",
+					Frequency:      145030000,
+					SupportedModes: "VARA",
+				},
+				targetCall: "W0NE-10",
+			},
+			want: parseURL("varafm:///W0NE-10?freq=145030"),
+		},
+		{
+			name: "vardefm announces vara fm wide",
+			args: args{
+				channel: cmsapi.GatewayChannel{
+					ServiceCode:    "VARDEFM",
+					Frequency:      145670000,
+					SupportedModes: "VARA FM WIDE",
+				},
+				targetCall: "KU0HN-10",
+			},
+			want: parseURL("varafm:///KU0HN-10?freq=145670"),
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			if got := toURL(tt.args.channel, tt.args.targetCall); !reflect.DeepEqual(got, tt.want) {
 				t.Errorf("toURL() = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
+func Test_rewriteExperimentalMode(t *testing.T) {
+	tests := []struct {
+		name        string
+		serviceCode string
+		modes       string
+		want        string
+		wantOK      bool
+	}{
+		{"data2g vara", "DATA2G", "VARA 2750", "Data2G 2750", true},
+		{"data2g ardop filtered", "DATA2G", "ARDOP 2000", "", false},
+		{"data2g vara fm filtered", "DATA2G", "VARA FM WIDE", "", false},
+		{"mercury vara", "MERCURY", "VARA", "Mercury", true},
+		{"mercury ardop filtered", "MERCURY", "ARDOP 2000", "", false},
+		{"modem73 packet", "MODEM73", "Packet 2400", "MODEM73 2400", true},
+		{"modem73 ardop filtered", "MODEM73", "ARDOP 1000", "", false},
+		{"aether vara", "AETHER", "VARA 500", "Aether HF 500", true},
+		{"aether ardop filtered", "AETHER", "ARDOP 1000", "", false},
+		{"ionhf vara", "IONHF", "VARA", "Ion HF", true},
+		{"ionhf vara hf avoids stutter", "IONHF", "VARA HF", "Ion HF", true},
+		{"ionhf ardop filtered", "IONHF", "ARDOP", "", false},
+		{"vardefm vara", "VARDEFM", "VARA", "VardeFM", true},
+		{"vardefm vara fm", "VARDEFM", "VARA FM", "VardeFM", true},
+		{"vardefm vara fm wide", "VARDEFM", "VARA FM WIDE", "VardeFM WIDE", true},
+		{"vardefm vara 500", "VARDEFM", "VARA 500", "VardeFM 500", true},
+		{"vardefm ardop filtered", "VARDEFM", "ARDOP", "", false},
+		{"public unchanged", "PUBLIC", "VARA 500", "VARA 500", true},
+		{"unknown code unchanged", "MYCLUB", "ARDOP 2000", "ARDOP 2000", true},
+		{"case insensitive code and mode", "mercury", "vara 500", "Mercury 500", true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, ok := rewriteExperimentalMode(tt.serviceCode, tt.modes)
+			if got != tt.want || ok != tt.wantOK {
+				t.Errorf("rewriteExperimentalMode(%q, %q) = (%q, %v), want (%q, %v)",
+					tt.serviceCode, tt.modes, got, ok, tt.want, tt.wantOK)
 			}
 		})
 	}

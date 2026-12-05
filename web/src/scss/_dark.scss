@@ -1,0 +1,600 @@
+/*
+ * Dark theme
+ *
+ * Pat's UI is built on Bootstrap 3, which predates dark mode, so the dark
+ * theme is a set of colour overrides for the Bootstrap components and the
+ * Pat-specific styles in use. It is included by app.scss (which every page
+ * loads, including the template editor) and applies:
+ *
+ *   - when the user picks "Dark" (<html data-theme="dark">), or
+ *   - when the user picks "Auto" (no data-theme attribute) and the
+ *     operating system/browser prefers a dark colour scheme.
+ *
+ * Message bodies and Winlink HTML forms are not styled by this file.
+ */
+
+$dark-bg: #1c1d20;
+$dark-surface: #25272b;
+$dark-surface-2: #2d3035;
+$dark-surface-3: #373a40;
+$dark-border: #3e4147;
+$dark-input-bg: #18191c;
+$dark-text: #dcdde0;
+$dark-text-muted: #9a9ca3;
+$dark-heading: #f0f1f3;
+$dark-link: #6cb2f5;
+$dark-link-hover: #9bcbfa;
+
+// Alert and contextual panel colours: [background, border, text]
+$dark-states: (
+  'success': (
+    #1f3324,
+    #2e5136,
+    #a6dcb0,
+  ),
+  'info': (
+    #1d2f3d,
+    #2b4a60,
+    #a5d2f2,
+  ),
+  'warning': (
+    #3a321c,
+    #5e4f24,
+    #f0d58a,
+  ),
+  'danger': (
+    #3d2224,
+    #643034,
+    #f2b1b3,
+  ),
+);
+
+@mixin pat-dark-theme {
+  color-scheme: dark;
+
+  body {
+    background-color: $dark-bg;
+    color: $dark-text;
+  }
+
+  // Not .btn: link-styled buttons (e.g. the Delete confirm button) keep their own colours.
+  a:not(.btn) {
+    color: $dark-link;
+
+    &:hover,
+    &:focus {
+      color: $dark-link-hover;
+    }
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    color: $dark-heading;
+  }
+
+  hr {
+    border-top-color: $dark-border;
+  }
+
+  .text-muted,
+  .help-block {
+    color: $dark-text-muted;
+  }
+
+  .text-success {
+    color: #6fcf7f;
+  }
+  .text-info {
+    color: #6cc3ec;
+  }
+  .text-warning {
+    color: #f0c04b;
+  }
+  .text-danger {
+    color: #f07c7c;
+  }
+
+  code {
+    background-color: $dark-surface-2;
+    color: #f4a3b8;
+  }
+
+  pre {
+    background-color: $dark-surface-2;
+    border-color: $dark-border;
+    color: $dark-text;
+  }
+
+  /* Navbar */
+  .navbar-default {
+    background-color: $dark-surface;
+    border-color: $dark-border;
+
+    .navbar-brand,
+    .navbar-text,
+    .navbar-link,
+    .navbar-nav > li > a {
+      color: $dark-text;
+    }
+
+    .navbar-brand:hover,
+    .navbar-brand:focus,
+    .navbar-link:hover,
+    .navbar-nav > li > a:hover,
+    .navbar-nav > li > a:focus {
+      color: #fff;
+    }
+
+    .navbar-nav > .active > a,
+    .navbar-nav > .active > a:hover,
+    .navbar-nav > .active > a:focus,
+    .navbar-nav > .open > a,
+    .navbar-nav > .open > a:hover,
+    .navbar-nav > .open > a:focus {
+      background-color: $dark-surface-3;
+      color: #fff;
+    }
+
+    .navbar-toggle {
+      border-color: $dark-border;
+
+      &:hover,
+      &:focus {
+        background-color: $dark-surface-3;
+      }
+
+      .icon-bar {
+        background-color: $dark-text;
+      }
+    }
+
+    .navbar-collapse,
+    .navbar-form {
+      border-color: $dark-border;
+    }
+  }
+
+  /* Dropdown menus (also used by bootstrap-select) */
+  .dropdown-menu {
+    background-color: $dark-surface-2;
+    border-color: $dark-border;
+
+    > li > a {
+      color: $dark-text;
+
+      &:hover,
+      &:focus {
+        background-color: $dark-surface-3;
+        color: #fff;
+      }
+    }
+
+    > .active > a,
+    > .active > a:hover,
+    > .active > a:focus {
+      background-color: #2f6ea8;
+      color: #fff;
+    }
+
+    .divider {
+      background-color: $dark-border;
+    }
+  }
+
+  .dropdown-header {
+    color: $dark-text-muted;
+  }
+
+  /* Panels */
+  .panel {
+    background-color: $dark-surface;
+    border-color: $dark-border;
+  }
+
+  .panel-default {
+    border-color: $dark-border;
+
+    > .panel-heading {
+      background-color: $dark-surface-2;
+      border-color: $dark-border;
+      color: $dark-heading;
+    }
+  }
+
+  .panel-footer {
+    background-color: $dark-surface-2;
+    border-color: $dark-border;
+  }
+
+  .panel-group .panel-heading + .panel-collapse > .panel-body,
+  .panel-default > .panel-heading + .panel-collapse > .panel-body {
+    border-top-color: $dark-border;
+  }
+
+  /* Wells, list groups, thumbnails */
+  .well {
+    background-color: $dark-surface-2;
+    border-color: $dark-border;
+  }
+
+  .list-group-item {
+    background-color: $dark-surface;
+    border-color: $dark-border;
+    color: $dark-text;
+  }
+
+  a.list-group-item:hover,
+  a.list-group-item:focus,
+  button.list-group-item:hover {
+    background-color: $dark-surface-3;
+    color: #fff;
+  }
+
+  .breadcrumb {
+    background-color: $dark-surface-2;
+  }
+
+  /* Tables */
+  .table {
+    > thead > tr > th,
+    > tbody > tr > th,
+    > tbody > tr > td,
+    > tfoot > tr > td {
+      border-color: $dark-border;
+    }
+
+    > thead > tr > th {
+      border-bottom-color: $dark-border;
+    }
+  }
+
+  .table-bordered {
+    border-color: $dark-border;
+
+    > thead > tr > th,
+    > tbody > tr > td {
+      border-color: $dark-border;
+    }
+  }
+
+  .table-striped > tbody > tr:nth-of-type(odd) {
+    background-color: rgba(255, 255, 255, 0.03);
+  }
+
+  .table-hover > tbody > tr:hover {
+    background-color: rgba(255, 255, 255, 0.07);
+  }
+
+  .table > tbody > tr.active > td,
+  .table > tbody > tr > td.active {
+    background-color: $dark-surface-3;
+  }
+
+  @each $state, $colors in $dark-states {
+    .table > tbody > tr.#{$state} > td,
+    .table > tbody > tr > td.#{$state} {
+      background-color: nth($colors, 1);
+    }
+  }
+
+  /* Forms */
+  .form-control,
+  .tokenfield.form-control {
+    background-color: $dark-input-bg;
+    border-color: $dark-border;
+    color: $dark-text;
+
+    &::placeholder {
+      color: #6f727a;
+    }
+
+    &:focus {
+      border-color: #4d8fd1;
+    }
+
+    &[disabled],
+    &[readonly] {
+      background-color: $dark-surface-2;
+      color: $dark-text-muted;
+    }
+  }
+
+  .input-group-addon {
+    background-color: $dark-surface-3;
+    border-color: $dark-border;
+    color: $dark-text;
+  }
+
+  // Validation states (e.g. the connect window's frequency field after a QSY).
+  // Bootstrap 3 has has-success, has-warning and has-error.
+  @each $class, $state in ('success': 'success', 'warning': 'warning', 'error': 'danger') {
+    $colors: map-get($dark-states, $state);
+
+    .has-#{$class} {
+      .form-control {
+        border-color: nth($colors, 3);
+      }
+
+      .input-group-addon {
+        background-color: nth($colors, 1);
+        border-color: nth($colors, 3);
+        color: nth($colors, 3);
+      }
+
+      .help-block,
+      .control-label {
+        color: nth($colors, 3);
+      }
+    }
+  }
+
+  .tokenfield {
+    .token {
+      background-color: $dark-surface-3;
+      border-color: #4a4d54;
+      color: $dark-text;
+
+      &:hover {
+        border-color: #5c6068;
+      }
+
+      &.active {
+        border-color: #4d8fd1;
+      }
+
+      .close {
+        color: $dark-text;
+      }
+    }
+
+    .token-input {
+      background: transparent;
+      color: $dark-text;
+    }
+  }
+
+  /* Buttons. btn-light and btn-secondary are not Bootstrap 3 classes, but
+     the form catalog uses them, so give them the default button look. */
+  .btn-default,
+  .btn-light,
+  .btn-secondary {
+    background-color: $dark-surface-3;
+    border-color: #4a4d54;
+    color: $dark-text;
+
+    &:hover,
+    &:focus,
+    &.focus {
+      background-color: #42464d;
+      border-color: #5c6068;
+      color: #fff;
+    }
+
+    &:active,
+    &.active,
+    .open > &.dropdown-toggle {
+      background-color: #2a2c31;
+      border-color: #5c6068;
+      color: #fff;
+    }
+
+    &[disabled],
+    &.disabled {
+      background-color: $dark-surface-2;
+      border-color: $dark-border;
+    }
+  }
+
+  .btn-link {
+    color: $dark-link;
+  }
+
+  .close {
+    color: #fff;
+    text-shadow: none;
+    opacity: 0.6;
+
+    &:hover,
+    &:focus {
+      color: #fff;
+      opacity: 0.9;
+    }
+  }
+
+  /* Modals */
+  .modal-content {
+    background-color: $dark-surface;
+    border-color: $dark-border;
+  }
+
+  .modal-header,
+  .modal-footer {
+    border-color: $dark-border;
+  }
+
+  .modal-backdrop.in {
+    opacity: 0.7;
+  }
+
+  /* Popovers (status popover, propagation predictions) */
+  .popover {
+    background-color: $dark-surface-2;
+    border-color: $dark-border;
+    color: $dark-text;
+  }
+
+  .popover-title {
+    background-color: $dark-surface-3;
+    border-bottom-color: $dark-border;
+    color: $dark-heading;
+  }
+
+  .popover.top > .arrow {
+    border-top-color: $dark-border;
+  }
+  .popover.top > .arrow:after {
+    border-top-color: $dark-surface-2;
+  }
+  .popover.right > .arrow {
+    border-right-color: $dark-border;
+  }
+  .popover.right > .arrow:after {
+    border-right-color: $dark-surface-2;
+  }
+  .popover.bottom > .arrow {
+    border-bottom-color: $dark-border;
+  }
+  .popover.bottom > .arrow:after {
+    border-bottom-color: $dark-surface-2;
+  }
+  .popover.left > .arrow {
+    border-left-color: $dark-border;
+  }
+  .popover.left > .arrow:after {
+    border-left-color: $dark-surface-2;
+  }
+
+  /* Tabs */
+  .nav-tabs {
+    border-bottom-color: $dark-border;
+
+    > li > a:hover {
+      background-color: $dark-surface-2;
+      border-color: $dark-border;
+    }
+
+    > li.active > a,
+    > li.active > a:hover,
+    > li.active > a:focus {
+      background-color: $dark-surface;
+      border-color: $dark-border;
+      border-bottom-color: transparent;
+      color: $dark-heading;
+    }
+  }
+
+  .nav > li > a:hover,
+  .nav > li > a:focus {
+    background-color: $dark-surface-2;
+  }
+
+  /* Alerts and contextual panels */
+  @each $state, $colors in $dark-states {
+    .alert-#{$state} {
+      background-color: nth($colors, 1);
+      border-color: nth($colors, 2);
+      color: nth($colors, 3);
+    }
+
+    .panel-#{$state} {
+      border-color: nth($colors, 2);
+
+      > .panel-heading {
+        background-color: nth($colors, 1);
+        border-color: nth($colors, 2);
+        color: nth($colors, 3);
+      }
+    }
+  }
+
+  .alert .alert-link {
+    color: inherit;
+  }
+
+  .progress {
+    background-color: $dark-surface-3;
+  }
+
+  /* Pat-specific styles (see app.scss) */
+  .progress-text {
+    color: $dark-text-muted;
+  }
+
+  .sorted {
+    color: #ff9e8f;
+  }
+
+  .msgbody blockquote {
+    color: $dark-text-muted;
+    border-left-color: $dark-border;
+  }
+
+  .attachment-preview {
+    background: $dark-surface-2;
+    border-color: $dark-border;
+
+    .filesize {
+      color: $dark-text-muted;
+    }
+  }
+
+  .rms-table-container thead th {
+    background: $dark-surface-2;
+  }
+
+  .nested-folder {
+    border-left-color: $dark-border;
+  }
+
+  .search-clear {
+    color: $dark-text-muted;
+
+    &:hover {
+      color: $dark-text;
+    }
+  }
+
+  #breadcrumb {
+    .breadcrumb-step {
+      color: #6f727a;
+
+      &.active {
+        color: $dark-heading;
+      }
+    }
+
+    .breadcrumb-arrow {
+      color: #6f727a;
+    }
+  }
+
+  /* Template editor (see template.scss) */
+  .var-input {
+    background-color: $dark-input-bg;
+    border-color: $dark-border;
+    color: $dark-text;
+
+    &:focus,
+    &.linked-active {
+      background-color: $dark-input-bg;
+      border-color: #4d8fd1;
+    }
+  }
+
+  .insertion-tag {
+    background-color: $dark-surface-3;
+  }
+
+  .message-section textarea.form-control {
+    background-color: $dark-input-bg;
+    border-color: $dark-border;
+  }
+}
+
+// Emits the dark theme for an explicit "Dark" choice and for "Auto" when
+// the system prefers dark.
+@mixin pat-themes {
+  :root[data-theme='dark'] {
+    @include pat-dark-theme;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme='light']) {
+      @include pat-dark-theme;
+    }
+  }
+}

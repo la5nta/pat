@@ -11,6 +11,13 @@
   <title>{{.AppName}} - Mailbox</title>
   <link rel="icon" type="image/png" href="dist/static/pat_logo.png">
   <link href="dist/css/style.css" rel="stylesheet" />
+  <script>
+    // Apply the saved theme before the page is drawn (see js/modules/theme).
+    try {
+      var theme = localStorage.getItem('pat_theme');
+      if (theme === 'light' || theme === 'dark') document.documentElement.setAttribute('data-theme', theme);
+    } catch (e) {}
+  </script>
 </head>
 
 <body>
@@ -69,6 +76,23 @@
               </li>
               <li>
                 <a href="#" data-toggle="modal" data-target="#aboutModal">About {{.AppName}}</a>
+              </li>
+              <li class="divider"></li>
+              <li class="dropdown-header">Theme</li>
+              <li>
+                <a href="#" role="menuitemradio" data-theme-choice="auto">
+                  <span class="glyphicon glyphicon-ok"></span> Auto (follow system)
+                </a>
+              </li>
+              <li>
+                <a href="#" role="menuitemradio" data-theme-choice="light">
+                  <span class="glyphicon glyphicon-ok"></span> Light
+                </a>
+              </li>
+              <li>
+                <a href="#" role="menuitemradio" data-theme-choice="dark">
+                  <span class="glyphicon glyphicon-ok"></span> Dark
+                </a>
               </li>
             </ul>
           </li>

@@ -241,26 +241,66 @@
                                 </label>
                               </div>
                               <div class="form-group">
-                                <label for="pactor_path">TNC Path</label>
-                                <input type="text" class="form-control" id="pactor_path" placeholder="/dev/ttyUSB0"
-                                  name="pactor_path">
-                              </div>
-                              <div class="form-group">
-                                <label for="pactor_baudrate">Baud Rate</label>
-                                <input type="number" class="form-control" id="pactor_baudrate" placeholder="57600"
-                                  name="pactor_baudrate">
-                              </div>
-                              <div class="form-group">
-                                <label for="pactor_init_script">Init Script Path</label>
-                                <input type="text" class="form-control" id="pactor_init_script"
-                                  name="pactor_init_script" placeholder="/path/to/init.sh">
-                                <small class="form-text text-muted">Optional script to initialize TNC</small>
+                                <label for="pactor_engine">Engine</label>
+                                <select class="form-control" id="pactor_engine" name="pactor_engine">
+                                  <option value="serial">Serial</option>
+                                  <option value="ptb">PTB (PACTOR-TCP-Bridge)</option>
+                                </select>
                               </div>
                               <div class="form-group">
                                 <label for="pactor_rig">Rig</label>
                                 <select class="form-control rig-select" id="pactor_rig" name="pactor_rig">
                                   <option value="">None</option>
                                 </select>
+                              </div>
+                            </div>
+
+                            <div class="panel-group">
+                              <div class="panel panel-default pactor-engine-config" data-engine="serial">
+                                <div class="panel-heading">
+                                  <h5 class="panel-title">
+                                    <a data-toggle="collapse" href="#pactorSerialConfig">Serial</a>
+                                  </h5>
+                                </div>
+                                <div id="pactorSerialConfig" class="panel-collapse collapse in">
+                                  <div class="panel-body">
+                                    <div class="form-group">
+                                      <label for="pactor_path">TNC Path</label>
+                                      <input type="text" class="form-control" id="pactor_path" placeholder="/dev/ttyUSB0"
+                                        name="pactor_path">
+                                    </div>
+                                    <div class="form-group">
+                                      <label for="pactor_baudrate">Baud Rate</label>
+                                      <input type="number" class="form-control" id="pactor_baudrate" placeholder="57600"
+                                        name="pactor_baudrate">
+                                    </div>
+                                    <div class="form-group">
+                                      <label for="pactor_init_script">Init Script Path</label>
+                                      <input type="text" class="form-control" id="pactor_init_script"
+                                        name="pactor_init_script" placeholder="/path/to/init.sh">
+                                      <small class="form-text text-muted">Optional script to initialize TNC</small>
+                                    </div>
+                                  </div>
+                                </div>
+                              </div>
+
+                              <div class="panel panel-default pactor-engine-config" data-engine="ptb">
+                                <div class="panel-heading">
+                                  <h5 class="panel-title">
+                                    <a data-toggle="collapse" href="#pactorPTBConfig">PTB</a>
+                                  </h5>
+                                </div>
+                                <div id="pactorPTBConfig" class="panel-collapse collapse in">
+                                  <div class="panel-body">
+                                    <div class="form-group">
+                                      <label for="pactor_ptb_addr">Bridge Address</label>
+                                      <input type="text" class="form-control" id="pactor_ptb_addr"
+                                        placeholder="localhost:8300" name="pactor_ptb_addr">
+                                      <small class="form-text text-muted">Command address of the PACTOR-TCP-Bridge.
+                                        The data port is assumed to be the next port.</small>
+                                    </div>
+                                  </div>
+                                </div>
                               </div>
                             </div>
                           </div>

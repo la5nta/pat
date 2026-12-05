@@ -396,6 +396,11 @@ $(document).ready(function() {
       $('#pactor_path').val(config.pactor.path);
       $('#pactor_baudrate').val(config.pactor.baudrate);
       $('#pactor_init_script').val(config.pactor.custom_init_script);
+      // Initialize all pactor engine configs as collapsed first,
+      // then show the selected one
+      $('.pactor-engine-config .panel-collapse').collapse('hide');
+      $('#pactor_engine').val(config.pactor.engine).trigger('change');
+      $('#pactor_ptb_addr').val(config.pactor_ptb.addr);
       $('#vara_hf_addr').val(config.varahf.addr);
       $('#vara_hf_bandwidth').val(config.varahf.bandwidth || '').selectpicker('refresh');
       $('#vara_fm_addr').val(config.varafm.addr);
@@ -545,10 +550,16 @@ $(document).ready(function() {
     // Merge pactor config with existing values
     updatedConfig.pactor = {
       ...originalConfig.pactor,
+      engine: $('#pactor_engine').val(),
       path: $('#pactor_path').val(),
       baudrate: parseInt($('#pactor_baudrate').val(), 10),
       custom_init_script: $('#pactor_init_script').val(),
       rig: $('#pactor_rig').val()
+    };
+    // Merge pactor_ptb config with existing values
+    updatedConfig.pactor_ptb = {
+      ...originalConfig.pactor_ptb,
+      addr: $('#pactor_ptb_addr').val()
     };
     // Merge varahf config with existing values
     updatedConfig.varahf = {
@@ -720,6 +731,20 @@ $(document).ready(function() {
     const selectedEngine = $(this).val();
     // Hide all engine configs first
     $('.ax25-engine-config').each(function() {
+      const configDiv = $(this).find('.panel-collapse');
+      if ($(this).data('engine') === selectedEngine) {
+        configDiv.collapse('show');
+      } else {
+        configDiv.collapse('hide');
+      }
+    });
+  }).trigger('change');
+
+  // Handle PACTOR engine change
+  $('#pactor_engine').on('change', function() {
+    const selectedEngine = $(this).val();
+    // Hide all engine configs first
+    $('.pactor-engine-config').each(function() {
       const configDiv = $(this).find('.panel-collapse');
       if ($(this).data('engine') === selectedEngine) {
         configDiv.collapse('show');

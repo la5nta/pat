@@ -11,14 +11,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/harenber/Pat-PTB"
 	"github.com/la5nta/pat/cfg"
 	"github.com/la5nta/wl2k-go/rigcontrol/hamlib"
 	"github.com/la5nta/wl2k-go/transport/ardop"
 	"github.com/la5nta/wl2k-go/transport/ax25"
 	"github.com/la5nta/wl2k-go/transport/ax25/agwpe"
-	"github.com/la5nta/wl2k-go/transport/telnet"
-	"github.com/n8jja/Pat-Vara/vara"
 )
 
 func (a *App) Unlisten(param string) {
@@ -46,11 +43,11 @@ func (a *App) Listen(listenStr string) {
 
 		switch strings.ToLower(method) {
 		case MethodArdop:
-			a.listenHub.Enable(&ARDOPListener{a, nil})
+			a.listenHub.Enable(&ARDOPListener{a: a})
 		case MethodTelnet:
 			a.listenHub.Enable(TelnetListener{a})
 		case MethodAX25AGWPE:
-			a.listenHub.Enable(&AX25AGWPEListener{a, nil})
+			a.listenHub.Enable(&AX25AGWPEListener{a: a})
 		case MethodAX25Linux:
 			a.listenHub.Enable(&AX25LinuxListener{a, nil})
 		case MethodVaraFM:
@@ -73,13 +70,15 @@ type AX25LinuxListener struct {
 	a interface {
 		Options() Options
 		Config() cfg.Config
+		listenModem(string) (Modem, net.Listener, error)
 	}
 
 	stopBeacon func()
 }
 
 func (l *AX25LinuxListener) Init() (net.Listener, error) {
-	return ax25.ListenAX25(l.a.Config().AX25Linux.Port, l.a.Options().MyCall)
+	_, ln, err := l.a.listenModem(MethodAX25Linux)
+	return ln, err
 }
 
 func (l *AX25LinuxListener) BeaconStart() error {
@@ -111,21 +110,23 @@ func (l *AX25LinuxListener) Name() string                   { return MethodAX25L
 
 type ARDOPListener struct {
 	a interface {
-		ARDOP() (*ardop.TNC, error)
+		listenModem(string) (Modem, net.Listener, error)
 		VFOForRig(string) (hamlib.VFO, bool)
 		Config() cfg.Config
 	}
 
+	tnc        *ardop.TNC
 	stopBeacon func()
 }
 
 func (l ARDOPListener) Name() string { return MethodArdop }
-func (l ARDOPListener) Init() (net.Listener, error) {
-	m, err := l.a.ARDOP()
+func (l *ARDOPListener) Init() (net.Listener, error) {
+	m, ln, err := l.a.listenModem(MethodArdop)
 	if err != nil {
 		return nil, err
 	}
-	return m.Listen()
+	l.tnc = m.(*ardop.TNC)
+	return ln, nil
 }
 
 func (l ARDOPListener) CurrentFreq() (Frequency, bool) {
@@ -141,10 +142,7 @@ func (l *ARDOPListener) BeaconStart() error {
 	if interval <= 0 {
 		return nil
 	}
-	m, err := l.a.ARDOP()
-	if err != nil {
-		return err
-	}
+	m := l.tnc
 	l.stopBeacon = func() { m.BeaconEvery(0) }
 	return m.BeaconEvery(interval)
 }
@@ -159,17 +157,14 @@ type VaraFMListener struct {
 	a interface {
 		Config() cfg.Config
 		VFOForRig(string) (hamlib.VFO, bool)
-		VARAFM() (*vara.Modem, error)
+		listenModem(string) (Modem, net.Listener, error)
 	}
 }
 
 func (l VaraFMListener) Name() string { return MethodVaraFM }
 func (l VaraFMListener) Init() (net.Listener, error) {
-	m, err := l.a.VARAFM()
-	if err != nil {
-		return nil, err
-	}
-	return m.Listen()
+	_, ln, err := l.a.listenModem(MethodVaraFM)
+	return ln, err
 }
 
 func (l VaraFMListener) CurrentFreq() (Frequency, bool) {
@@ -184,17 +179,14 @@ type VaraHFListener struct {
 	a interface {
 		Config() cfg.Config
 		VFOForRig(string) (hamlib.VFO, bool)
-		VARAHF() (*vara.Modem, error)
+		listenModem(string) (Modem, net.Listener, error)
 	}
 }
 
 func (l VaraHFListener) Name() string { return MethodVaraHF }
 func (l VaraHFListener) Init() (net.Listener, error) {
-	m, err := l.a.VARAHF()
-	if err != nil {
-		return nil, err
-	}
-	return m.Listen()
+	_, ln, err := l.a.listenModem(MethodVaraHF)
+	return ln, err
 }
 
 func (l VaraHFListener) CurrentFreq() (Frequency, bool) {
@@ -209,17 +201,14 @@ type PTBListener struct {
 	a interface {
 		Config() cfg.Config
 		VFOForRig(string) (hamlib.VFO, bool)
-		PTB() (*ptb.Modem, error)
+		listenModem(string) (Modem, net.Listener, error)
 	}
 }
 
 func (l PTBListener) Name() string { return MethodPactorPTB }
 func (l PTBListener) Init() (net.Listener, error) {
-	m, err := l.a.PTB()
-	if err != nil {
-		return nil, err
-	}
-	return m.NewListener()
+	_, ln, err := l.a.listenModem(MethodPactorPTB)
+	return ln, err
 }
 func (l PTBListener) CurrentFreq() (Frequency, bool) {
 	if rig, ok := l.a.VFOForRig(l.a.Config().Pactor.Rig); ok {
@@ -232,20 +221,22 @@ func (l PTBListener) CurrentFreq() (Frequency, bool) {
 type AX25AGWPEListener struct {
 	a interface {
 		Config() cfg.Config
-		AGWPE() (*agwpe.TNCPort, error)
+		listenModem(string) (Modem, net.Listener, error)
 	}
 
+	port       *agwpe.TNCPort
 	stopBeacon func()
 }
 
 func (l *AX25AGWPEListener) Name() string { return MethodAX25AGWPE }
 
 func (l *AX25AGWPEListener) Init() (net.Listener, error) {
-	m, err := l.a.AGWPE()
+	m, ln, err := l.a.listenModem(MethodAX25AGWPE)
 	if err != nil {
 		return nil, err
 	}
-	return m.Listen()
+	l.port = m.(*agwpe.TNCPort)
+	return ln, nil
 }
 
 func (l *AX25AGWPEListener) CurrentFreq() (Frequency, bool) { return 0, false }
@@ -256,10 +247,7 @@ func (l *AX25AGWPEListener) BeaconStart() error {
 	if interval <= 0 {
 		return nil
 	}
-	m, err := l.a.AGWPE()
-	if err != nil {
-		return err
-	}
+	m := l.port
 	l.stopBeacon = doEvery(interval, func() {
 		if err := m.SendUI([]byte(b.Message), b.Destination); err != nil {
 			log.Printf("%s beacon failed: %s", l.Name(), err)
@@ -277,13 +265,14 @@ func (l AX25AGWPEListener) BeaconStop() {
 
 type TelnetListener struct {
 	a interface {
-		Config() cfg.Config
+		listenModem(string) (Modem, net.Listener, error)
 	}
 }
 
 func (l TelnetListener) Name() string { return MethodTelnet }
 func (l TelnetListener) Init() (net.Listener, error) {
-	return telnet.Listen(l.a.Config().Telnet.ListenAddr)
+	_, ln, err := l.a.listenModem(MethodTelnet)
+	return ln, err
 }
 func (l TelnetListener) CurrentFreq() (Frequency, bool) { return 0, false }
 

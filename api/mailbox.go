@@ -258,8 +258,13 @@ func (h Handler) postMessageHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h Handler) postOutboundMessageHandler(w http.ResponseWriter, r *http.Request) {
-	err := r.ParseMultipartForm(10 * (1024 ^ 2)) // 10Mb
-	if err != nil {
+	if strings.HasPrefix(r.Header.Get("Content-Type"), "multipart/form-data") {
+		err := r.ParseMultipartForm(10 << 20) // 10Mb
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+	} else {
 		if err := r.ParseForm(); err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return

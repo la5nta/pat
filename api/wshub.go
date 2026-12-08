@@ -145,7 +145,9 @@ func (w *WSHub) WatchMBox(ctx context.Context, mbox *mailbox.DirHandler) {
 				continue
 			}
 			// Make sure we don't send many of these events over a short period.
-			drainUntilSilence(fsWatcher, 100*time.Millisecond)
+			if !drainUntilSilence(ctx, fsWatcher, 100*time.Millisecond) {
+				return
+			}
 			w.WriteJSON(struct {
 				UpdateMailbox bool
 			}{true})
@@ -166,6 +168,11 @@ func (w *WSHub) Handle(conn *websocket.Conn) {
 	}
 
 	w.mu.Lock()
+	if w.pool == nil {
+		w.mu.Unlock()
+		conn.Close()
+		return
+	}
 	w.pool[c] = struct{}{}
 	w.mu.Unlock()
 
@@ -204,7 +211,10 @@ func (w *WSHub) Handle(conn *websocket.Conn) {
 			err = c.conn.WriteJSON(struct {
 				Ping bool
 			}{true})
-		case line := <-lines:
+		case line, ok := <-lines:
+			if !ok {
+				return
+			}
 			c.conn.SetWriteDeadline(time.Now().Add(5 * time.Second))
 			err = c.conn.WriteJSON(struct {
 				LogLine string
@@ -224,18 +234,23 @@ func (w *WSHub) Handle(conn *websocket.Conn) {
 }
 
 // drainEvents reads from w.Events and blocks until the channel has been silent for at least 50 ms.
-func drainUntilSilence(w *fsnotify.Watcher, silenceDur time.Duration) {
+func drainUntilSilence(ctx context.Context, w *fsnotify.Watcher, silenceDur time.Duration) bool {
 	timer := time.NewTimer(silenceDur)
 	defer timer.Stop()
 	for {
 		select {
-		case <-w.Events:
+		case <-ctx.Done():
+			return false
+		case _, ok := <-w.Events:
+			if !ok {
+				return false
+			}
 			if !timer.Stop() {
 				<-timer.C
 			}
 			timer.Reset(silenceDur)
 		case <-timer.C:
-			return
+			return true
 		}
 	}
 }
@@ -250,17 +265,26 @@ func tailFile(path string) (<-chan []byte, chan<- struct{}, error) {
 	}
 
 	go func() {
+		defer file.Close()
+		defer close(lines)
 		rd := bufio.NewReader(file)
 		for {
 			data, _, err := rd.ReadLine()
 			if errors.Is(err, io.EOF) {
-				time.Sleep(time.Millisecond * 100)
+				select {
+				case <-done:
+					return
+				case <-time.After(100 * time.Millisecond):
+				}
 				continue
+			}
+			if err != nil {
+				log.Printf("Unable to read log file: %v", err)
+				return
 			}
 
 			select {
 			case <-done:
-				file.Close()
 				return
 			case lines <- data:
 			}

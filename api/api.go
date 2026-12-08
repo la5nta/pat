@@ -48,8 +48,10 @@ func ListenAndServe(ctx context.Context, a *app.App, addr string) error {
 			"\n         your current position to anyone who has access to the Pat web interface!\n\n")
 	}
 
+	watchCtx, stopWatching := context.WithCancel(ctx)
+	defer stopWatching()
 	handler := NewHandler(a)
-	go handler.wsHub.WatchMBox(ctx, a.Mailbox())
+	go handler.wsHub.WatchMBox(watchCtx, a.Mailbox())
 	if err := a.EnableWebSocket(ctx, handler.wsHub); err != nil {
 		return err
 	}

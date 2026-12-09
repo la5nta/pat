@@ -50,14 +50,16 @@ func PositionHandle(ctx context.Context, app *app.App, args []string) {
 		}
 		report.Lon = &lon
 	} else if app.Config().GPSd.Addr != "" {
-		conn, err := gpsd.Dial(app.Config().GPSd.Addr)
+		conn, err := gpsd.DialContext(ctx, app.Config().GPSd.Addr)
 		if err != nil {
 			log.Fatalf("GPSd daemon: %s", err)
 		}
 		defer conn.Close()
+		stop := context.AfterFunc(ctx, func() { conn.Close() })
+		defer stop()
 		conn.Watch(true)
 
-		posChan := make(chan gpsd.Position)
+		posChan := make(chan gpsd.Position, 1)
 		go func() {
 			defer close(posChan)
 			pos, err := conn.NextPos()

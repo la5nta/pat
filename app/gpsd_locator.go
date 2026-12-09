@@ -16,7 +16,7 @@ import (
 func (a *App) gpsdLocatorUpdater(ctx context.Context) {
 	// Logs first error to standard logger and the rest to the debug logger
 	for logger := log.Printf; ; logger = debug.Printf {
-		if err := a.updateLocatorFromGPSd(); err != nil && ctx.Err() == nil {
+		if err := a.updateLocatorFromGPSd(ctx); err != nil && ctx.Err() == nil {
 			logger("Failed to update locator from GPSd: %v", err)
 		}
 		select {
@@ -29,12 +29,14 @@ func (a *App) gpsdLocatorUpdater(ctx context.Context) {
 }
 
 // updateLocatorFromGPSd connects to GPSd, gets position, and updates the config locator
-func (a *App) updateLocatorFromGPSd() error {
-	conn, err := gpsd.Dial(a.config.GPSd.Addr)
+func (a *App) updateLocatorFromGPSd(ctx context.Context) error {
+	conn, err := gpsd.DialContext(ctx, a.config.GPSd.Addr)
 	if err != nil {
 		return fmt.Errorf("connection failed: %w", err)
 	}
 	defer conn.Close()
+	stop := context.AfterFunc(ctx, func() { conn.Close() })
+	defer stop()
 	conn.Watch(true)
 
 	pos, err := conn.NextPosTimeout(time.Minute)

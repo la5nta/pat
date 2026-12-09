@@ -2,6 +2,7 @@ package gpsd
 
 import (
 	"bufio"
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -52,8 +53,26 @@ type Conn struct {
 
 // Dial establishes a socket connection to the GPSd daemon.
 func Dial(addr string) (*Conn, error) {
-	tcpConn, err := net.DialTimeout("tcp", addr, 30*time.Second)
+	return DialContext(context.Background(), addr)
+}
+
+// DialContext establishes a connection and bounds the initial GPSd handshake.
+func DialContext(ctx context.Context, addr string) (*Conn, error) {
+	dialer := net.Dialer{Timeout: 30 * time.Second}
+	tcpConn, err := dialer.DialContext(ctx, "tcp", addr)
 	if err != nil {
+		if ctx.Err() != nil {
+			return nil, ctx.Err()
+		}
+		return nil, err
+	}
+	stop := context.AfterFunc(ctx, func() { tcpConn.Close() })
+	defer stop()
+	if err := tcpConn.SetReadDeadline(time.Now().Add(30 * time.Second)); err != nil {
+		tcpConn.Close()
+		if ctx.Err() != nil {
+			return nil, ctx.Err()
+		}
 		return nil, err
 	}
 
@@ -65,12 +84,23 @@ func Dial(addr string) (*Conn, error) {
 	err = json.NewDecoder(c.rd).Decode(&c.Version)
 	if err != nil || c.Version.Release == "" {
 		tcpConn.Close()
+		if ctx.Err() != nil {
+			return nil, ctx.Err()
+		}
 		return nil, errors.New("unexpected server response")
 	}
 
 	if c.Version.ProtoMajor < 3 {
 		tcpConn.Close()
 		return nil, ErrUnsupportedProtocolVersion
+	}
+	if ctx.Err() != nil {
+		tcpConn.Close()
+		return nil, ctx.Err()
+	}
+	if err := tcpConn.SetReadDeadline(time.Time{}); err != nil {
+		tcpConn.Close()
+		return nil, err
 	}
 
 	return c, nil
@@ -119,9 +149,11 @@ func (c *Conn) Watch(enable bool) bool {
 
 // Close closes the GPSd daemon connection.
 func (c *Conn) Close() error {
-	c.Watch(false)
+	err := c.tcpConn.Close()
+	c.mu.Lock()
 	c.closed = true
-	return c.tcpConn.Close()
+	c.mu.Unlock()
+	return err
 }
 
 // Next returns the next object sent from the daemon, or an error.

@@ -369,13 +369,15 @@ func (h Handler) positionHandler(w http.ResponseWriter, req *http.Request) {
 	host, _, _ := net.SplitHostPort(req.RemoteAddr)
 	log.Printf("Location data from GPSd served to %s", host)
 
-	conn, err := gpsd.Dial(h.Config().GPSd.Addr)
+	conn, err := gpsd.DialContext(req.Context(), h.Config().GPSd.Addr)
 	if err != nil {
 		// do not pass error message to response as GPSd address might be leaked
 		http.Error(w, "GPSd Dial failed", http.StatusInternalServerError)
 		return
 	}
 	defer conn.Close()
+	stop := context.AfterFunc(req.Context(), func() { conn.Close() })
+	defer stop()
 
 	conn.Watch(true)
 

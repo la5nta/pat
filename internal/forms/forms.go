@@ -48,8 +48,10 @@ const (
 
 // Manager manages the forms subsystem
 type Manager struct {
-	config   Config
-	sequence Sequence
+	config    Config
+	sequence  Sequence
+	done      chan struct{}
+	closeOnce sync.Once
 
 	// postedFormData serves as an kv-store holding intermediate data for
 	// communicating form values submitted by the served HTML form files to
@@ -113,8 +115,21 @@ func NewManager(conf Config) *Manager {
 	retval := &Manager{
 		config:   conf,
 		sequence: OpenSequence(conf.SequencePath),
+		done:     make(chan struct{}),
 	}
 	retval.postedFormData.m = make(map[string]Message)
+	go func() {
+		ticker := time.NewTicker(time.Hour)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-retval.done:
+				return
+			case <-ticker.C:
+				retval.cleanupOldFormData()
+			}
+		}
+	}()
 	return retval
 }
 
@@ -122,7 +137,10 @@ func (m *Manager) Close() error {
 	if m == nil {
 		return nil
 	}
-	m.sequence.Close()
+	m.closeOnce.Do(func() {
+		close(m.done)
+		m.sequence.Close()
+	})
 	return nil
 }
 
@@ -277,6 +295,13 @@ func (m *Manager) GetPostedFormData(key string) (Message, bool) {
 	defer m.postedFormData.mu.RUnlock()
 	v, ok := m.postedFormData.m[key]
 	return v, ok
+}
+
+// ForgetPostedFormData releases the intermediate form after it is posted.
+func (m *Manager) ForgetPostedFormData(key string) {
+	m.postedFormData.mu.Lock()
+	delete(m.postedFormData.m, key)
+	m.postedFormData.mu.Unlock()
 }
 
 // GetFormAssetHandler serves files referenced by HTML forms (through {FormFolder}).
@@ -452,10 +477,13 @@ type formsInfo struct {
 
 func (m *Manager) getLatestFormsInfo(ctx context.Context) (*formsInfo, error) {
 	resp, err := client.Get(ctx, m.config.UserAgent, formsVersionInfoURL)
-	if err != nil || resp.StatusCode != http.StatusOK {
+	if err != nil {
 		return nil, fmt.Errorf("can't fetch winlink forms version page: %w", err)
 	}
 	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("can't fetch winlink forms version page: %s", resp.Status)
+	}
 
 	var v formsInfo
 	if err := json.NewDecoder(resp.Body).Decode(&v); err != nil {

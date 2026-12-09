@@ -4,7 +4,7 @@
 
 //go:build libhamlib
 
-package tui
+package cli
 
 import (
 	"context"

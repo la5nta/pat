@@ -92,6 +92,8 @@ func (p *Conn) Execute(ctx context.Context, script Script) error {
 	if err != nil {
 		return err
 	}
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
 	cmd := exec.CommandContext(ctx, name, script.Args...)
 	cmd.Env = script.Env
 	cmd.Stderr = os.Stderr
@@ -107,9 +109,25 @@ func (p *Conn) Execute(ctx context.Context, script Script) error {
 	}
 
 	g, ctx := errgroup.WithContext(ctx)
-	ctx, cancel := context.WithCancel(ctx)
-	defer cancel()
-	g.Go(func() error { return forwardLines(ctx, cmdStdin, p.br) })
+	// Interrupt a blocked read when the child exits or the operation is cancelled.
+	interrupted := make(chan struct{})
+	stop := context.AfterFunc(ctx, func() {
+		p.Conn.SetReadDeadline(time.Now())
+		close(interrupted)
+	})
+	defer func() {
+		if !stop() {
+			<-interrupted
+		}
+		p.Conn.SetReadDeadline(time.Time{})
+	}()
+	g.Go(func() error {
+		err := forwardLines(ctx, cmdStdin, p.br)
+		if err != nil {
+			cancel()
+		}
+		return err
+	})
 	g.Go(func() error { defer cancel(); return cmd.Wait() })
 	return g.Wait()
 }
@@ -132,6 +150,9 @@ func forwardLines(ctx context.Context, w io.Writer, r *bufio.Reader) error {
 			debugf("wait next line")
 			switch peek, err := r.Peek(1); {
 			case err != nil:
+				if ctx.Err() != nil {
+					return nil
+				}
 				// Connection lost.
 				debugf("connection lost while waiting for next line")
 				return err
@@ -153,6 +174,9 @@ func forwardLines(ctx context.Context, w io.Writer, r *bufio.Reader) error {
 		// Replace CR with LF for convenience.
 		b, err := r.ReadByte()
 		if err != nil {
+			if ctx.Err() != nil {
+				return nil
+			}
 			// Connection lost.
 			debugf("connection lost while reading next byte")
 			return err

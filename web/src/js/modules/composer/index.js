@@ -10,37 +10,44 @@ export class Composer {
   constructor(mycall) {
     this.mycall = mycall;
     this.pollTimer = null;
+    this.pollGeneration = 0;
+    this.pollRequest = null;
   }
 
   startPolling() {
+    this._forgetPolling();
     this.formInstanceKey = Math.floor(Math.random() * 1000000000);
-    this._poll();
+    this._poll(this.pollGeneration);
     return this.formInstanceKey;
   }
 
   _forgetPolling() {
+    this.pollGeneration++;
     window.clearTimeout(this.pollTimer);
+    this.pollTimer = null;
+    if (this.pollRequest) this.pollRequest.abort();
+    this.pollRequest = null;
     delete this.formInstanceKey;
   }
 
-  _poll() {
-    $.ajax({
+  _poll(generation) {
+    if (generation !== this.pollGeneration) return;
+    this.pollRequest = $.ajax({
       method: 'GET',
       url: `/api/form?forminstance=${encodeURIComponent(this.formInstanceKey)}`,
       dataType: 'json',
       success: (data) => {
+        if (generation !== this.pollGeneration) return;
+        this.pollRequest = null;
         // TODO: Should verify forminstance key in case of multi-user scenario
         console.log('done polling');
         console.log(data);
-        if (!$('#composer').hasClass('hidden')) {
-          this._writeToComposer(data);
-        }
+        this._writeToComposer(data);
       },
       error: () => {
-        if (!$('#composer').hasClass('hidden')) {
-          // TODO: Consider replacing this polling mechanism with a WS message (push)
-          this.pollTimer = window.setTimeout(this._poll.bind(this), 1000);
-        }
+        if (generation !== this.pollGeneration) return;
+        this.pollRequest = null;
+        this.pollTimer = window.setTimeout(() => this._poll(generation), 1000);
       },
     });
   }
@@ -380,6 +387,7 @@ export class Composer {
 
   _showReplyForm(folder, mid, msg) {
     const orgMsgUrl = this._buildMessagePath(folder, mid);
+    const generation = this.pollGeneration;
     for (let i = 0; msg.Files && i < msg.Files.length; i++) {
       const file = msg.Files[i];
       const formName = formXmlToFormName(file.Name);
@@ -392,6 +400,7 @@ export class Composer {
         attachUrl + '?rendertohtml=false',
         {},
         (data) => {
+          if (generation !== this.pollGeneration) return;
           let parser = new DOMParser();
           let xmlDoc = parser.parseFromString(data, 'text/xml');
           if (xmlDoc) {

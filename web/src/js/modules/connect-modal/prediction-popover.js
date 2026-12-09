@@ -61,7 +61,9 @@ class PredictionPopover {
    * Destroy all active popovers
    */
   destroyAll() {
-    $('.link-quality-cell span[data-toggle="popover"]').popover('destroy');
+    this.activePopovers.forEach(element => {
+      if (element.data('bs.popover')) element.popover('destroy');
+    });
     this.activePopovers = [];
   }
 }

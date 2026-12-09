@@ -29,6 +29,7 @@
   ],
   "scripts": {
     "build": "webpack --mode=development --progress --hide-modules",
+    "test": "node --test tests/*.test.cjs",
     "clear": "del-cli dist",
     "format": "prettier -w **",
     "production": "webpack --mode=production --progress --hide-modules --devtool=source-maps",

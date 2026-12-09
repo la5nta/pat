@@ -174,6 +174,10 @@ function initWs() {
 
 function updateConsole(msg) {
   const pre = $('#console');
-  pre.append('<span class="terminal">' + msg + '</span>');
+  pre.append($('<span class="terminal">').text(msg));
+  const lines = pre.children();
+  if (lines.length > 1000) {
+    lines.slice(0, lines.length - 1000).remove();
+  }
   pre.scrollTop(pre.prop('scrollHeight'));
 }

@@ -12,6 +12,8 @@ class RmslistView {
     this.itemsPerLoad = 100;
     this.hideLinkQuality = true;
     this.onRowClick = null;
+    this.request = null;
+    this.generation = 0;
   }
 
   init() {
@@ -43,14 +45,17 @@ class RmslistView {
   }
 
   reset() {
+    this.generation++;
+    if (this.request) this.request.abort();
+    this.request = null;
     $('#rmslist-container').collapse('hide');
     this.rmslistData = [];
     this.filteredData = [];
     this.itemsShown = 0;
+    this.predictionPopover.destroyAll();
     $('#rmslist tbody').empty();
     $('#rmslist-loadmore').hide();
     this.predictionModal.remove();
-    this.predictionPopover.destroyAll();
   }
 
   onTransportChange(transport) {
@@ -80,6 +85,9 @@ class RmslistView {
   updateRmslist(forceDownload) {
     let tbody = $('#rmslist tbody');
 
+    const generation = ++this.generation;
+    if (this.request) this.request.abort();
+
     this.predictionModal.remove();
     this.predictionPopover.destroyAll();
 
@@ -89,7 +97,7 @@ class RmslistView {
       'force-download': forceDownload === true,
     };
 
-    $.ajax({
+    this.request = $.ajax({
       method: 'GET',
       url: '/api/rmslist',
       dataType: 'json',
@@ -100,11 +108,14 @@ class RmslistView {
         $('#rmslist-loadmore').hide();
       },
       success: (data) => {
+        if (generation !== this.generation) return;
         this.rmslistData = data;
         this.itemsShown = 0;
         this.filterRmslist();
       },
       complete: () => {
+        if (generation !== this.generation) return;
+        this.request = null;
         $('#rmslistSpinner').hide();
         $('#updateRmslistButton').prop('disabled', false);
       },
@@ -147,6 +158,7 @@ class RmslistView {
 
   renderRmslist(data, hideLinkQuality) {
     let tbody = $('#rmslist tbody');
+    this.predictionPopover.destroyAll();
     tbody.empty();
     $('.link-quality-column').toggle(!hideLinkQuality);
     this.renderRmslistRows(data, hideLinkQuality);

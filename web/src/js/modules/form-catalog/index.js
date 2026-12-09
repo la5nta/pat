@@ -4,22 +4,22 @@ export class FormCatalog {
   constructor(composer) {
     this.composer = composer;
     this.formsCatalog = null;
+    this.initialized = false;
   }
 
   init() {
-    $('#updateFormsButton').click(() => this.update());
+    if (!this.initialized) {
+      this.initialized = true;
+      $('#updateFormsButton').click(() => this.update());
+      $('#formSearchInput').on('input', (e) => this._filterForms($(e.target).val().toLowerCase()));
+      $('#clearSearchButton').click(() => {
+        $('#formSearchInput').val('');
+        this._filterForms('');
+      });
+    }
     $.getJSON('/api/formcatalog')
       .done((data) => {
         this._initFormSelect(data);
-        // Add search handlers
-        $('#formSearchInput').on('input', (e) => {
-          this._filterForms($(e.target).val().toLowerCase());
-        });
-
-        $('#clearSearchButton').click(() => {
-          $('#formSearchInput').val('');
-          this._filterForms('');
-        });
       })
       .fail((data) => {
         this._initFormSelect(null);

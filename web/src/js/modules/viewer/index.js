@@ -39,7 +39,7 @@ export class Viewer {
   }
 
   _deleteMessage(box, mid) {
-    this.confirmDelete.on('click', '.btn-ok', e => {
+    this.confirmDelete.off('click.deleteConfirm').on('click.deleteConfirm', '.btn-ok', e => {
       this.view.modal('hide');
       const $modalDiv = $(e.delegateTarget);
       $.ajax(this._buildMessagePath(box, mid), {

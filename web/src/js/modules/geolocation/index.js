@@ -4,7 +4,9 @@ export class Geolocation {
   constructor(statusPopover) {
     this.statusPopover = statusPopover;
     this.$container = $('#posModal');
-    this.posId = 0;
+    this.posId = null;
+    this.request = null;
+    this.generation = 0;
   }
 
   init() {
@@ -82,25 +84,31 @@ export class Geolocation {
   }
 
   onModalShown() {
-    $.ajax({
+    this.onModalHidden();
+    const generation = this.generation;
+    this.request = $.ajax({
       url: '/api/current_gps_position',
       dataType: 'json',
       beforeSend: () => {
         this.$container.find('#pos_status').html('Checking if GPS device is available');
       },
       success: (gpsData) => {
+        if (generation !== this.generation) return;
+        this.request = null;
         this.$container.find('#pos_status').html('GPS position received');
         this.$container.find('#pos_status').html('<strong>Waiting for position from GPS device...</strong>');
         this.updatePositionGPS(gpsData);
       },
       error: () => {
+        if (generation !== this.generation) return;
+        this.request = null;
         this.$container.find('#pos_status').html('GPS device not available!');
         if (navigator.geolocation) {
           this.$container.find('#pos_status').html('<strong>Waiting for position (geolocation)...</strong>');
           const geoOptions = { enableHighAccuracy: true, maximumAge: 0 };
           this.posId = navigator.geolocation.watchPosition(
-            (pos) => this.updatePositionGeolocation(pos),
-            (error) => this.handleGeolocationError(error),
+            (pos) => { if (generation === this.generation) this.updatePositionGeolocation(pos); },
+            (error) => { if (generation === this.generation) this.handleGeolocationError(error); },
             geoOptions
           );
         } else {
@@ -111,9 +119,12 @@ export class Geolocation {
   }
 
   onModalHidden() {
-    if (navigator.geolocation && this.posId !== 0) {
+    this.generation++;
+    if (this.request) this.request.abort();
+    this.request = null;
+    if (navigator.geolocation && this.posId !== null) {
       navigator.geolocation.clearWatch(this.posId);
-      this.posId = 0;
+      this.posId = null;
     }
   }
 }

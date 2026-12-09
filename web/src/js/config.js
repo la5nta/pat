@@ -205,7 +205,7 @@ $(document).ready(function() {
     var icon = button.find('span');
     var locatorField = $('#locator');
     var statusDiv = $('#locate-status');
-    var watchId = 0;
+    var watchId = null;
 
     // Change button state to indicate active location tracking
     button.prop('disabled', true);
@@ -214,9 +214,9 @@ $(document).ready(function() {
 
     // Function to stop watching and reset button
     function stopWatching() {
-      if (navigator.geolocation && watchId !== 0) {
+      if (navigator.geolocation && watchId !== null) {
         navigator.geolocation.clearWatch(watchId);
-        watchId = 0;
+        watchId = null;
       }
       button.prop('disabled', false);
       icon.removeClass('glyphicon-refresh icon-spin').addClass('glyphicon-map-marker');
@@ -314,7 +314,7 @@ $(document).ready(function() {
 
         // Fail-safe: stop watching after 60 seconds
         setTimeout(function() {
-          if (watchId !== 0) {
+          if (watchId !== null) {
             statusDiv.removeClass('text-info text-success').addClass('text-warning').text('Location request timed out. Please try again.').show();
             console.log('Timeout reached, stopping location watch');
             stopWatching();
@@ -687,27 +687,27 @@ $(document).ready(function() {
       type: 'POST',
       success: function() {
         setTimeout(function() {
-          let attempts = 0;
-          const maxAttempts = 30; // 3 seconds
-          const interval = setInterval(function() {
+          const deadline = Date.now() + 3000;
+          function pollRestart() {
             $.ajax({
               url: '/api/status',
               type: 'GET',
+              timeout: 500,
               success: function() {
-                clearInterval(interval);
                 btn.html('<span class="glyphicon glyphicon-ok" style="margin-right: 5px;"></span> Restarted');
                 statusDiv.removeClass('alert-danger').addClass('alert alert-success').text('Restart successful!').show();
               },
               error: function() {
-                attempts++;
-                if (attempts >= maxAttempts) {
-                  clearInterval(interval);
+                if (Date.now() >= deadline) {
                   btn.prop('disabled', false).html('<span class="glyphicon glyphicon-refresh" style="margin-right: 5px;"></span> Restart Now');
                   statusDiv.removeClass('alert-success').addClass('alert alert-danger').text('Restart timed out. Please check the application logs.').show();
+                } else {
+                  setTimeout(pollRestart, 100);
                 }
               }
             });
-          }, 100);
+          }
+          pollRestart();
         }, 1000); // Wait 1s before starting to poll
       },
       error: function(xhr) {

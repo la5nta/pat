@@ -6,13 +6,35 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"sync"
 
 	"github.com/la5nta/pat/app"
 )
 
 type TerminalPrompter struct{}
 
+var (
+	terminalPromptQueue = make(chan app.Prompt)
+	terminalPromptOnce  sync.Once
+)
+
 func (t TerminalPrompter) Prompt(prompt app.Prompt) {
+	terminalPromptOnce.Do(func() {
+		go func() {
+			for p := range terminalPromptQueue {
+				if p.Err() == nil {
+					terminalPrompt(p)
+				}
+			}
+		}()
+	})
+	select {
+	case terminalPromptQueue <- prompt:
+	case <-prompt.Done():
+	}
+}
+
+func terminalPrompt(prompt app.Prompt) {
 	q := make(chan struct{}, 1)
 	defer close(q)
 	go func() {

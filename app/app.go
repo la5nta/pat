@@ -287,7 +287,7 @@ func (a *App) Run(ctx context.Context, cmd Command, args []string) {
 				return
 			}
 			for {
-				a.postVersionUpdate()                  // 24 hour hold on success
+				a.postVersionUpdate(ctx)               // 24 hour hold on success
 				a.checkPasswordRecoveryEmailIsSet(ctx) // 14 day hold on success
 				select {
 				case <-time.After(6 * time.Hour): // Retry every 6 hours

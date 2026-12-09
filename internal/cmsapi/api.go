@@ -43,7 +43,11 @@ type VersionAdd struct {
 }
 
 func (v VersionAdd) Post() error {
-	req := newJSONRequest("POST", PathVersionAdd, nil, bodyJSON(v))
+	return v.PostContext(context.Background())
+}
+
+func (v VersionAdd) PostContext(ctx context.Context) error {
+	req := newJSONRequest("POST", PathVersionAdd, nil, bodyJSON(v)).WithContext(ctx)
 	var resp struct{ ResponseStatus responseStatus }
 	if err := doJSON(req, &resp); err != nil {
 		return err

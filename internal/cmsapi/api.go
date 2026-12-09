@@ -183,6 +183,7 @@ func GetGatewayStatus(ctx context.Context, mode string, historyHours int, servic
 	case err != nil:
 		return nil, err
 	case resp.StatusCode != http.StatusOK:
+		resp.Body.Close()
 		return nil, fmt.Errorf("unexpected http status '%v'", resp.Status)
 	}
 
@@ -218,14 +219,22 @@ func GetGatewayStatusCached(ctx context.Context, cacheFile string, forceDownload
 	if err != nil {
 		return nil, err
 	}
+	defer fresh.Close()
 
 	file, err := os.Create(cacheFile)
 	if err != nil {
 		return nil, err
 	}
 	_, err = io.Copy(file, fresh)
-	file.Seek(0, 0)
-	return file, err
+	if err != nil {
+		file.Close()
+		return nil, err
+	}
+	if _, err := file.Seek(0, 0); err != nil {
+		file.Close()
+		return nil, err
+	}
+	return file, nil
 }
 
 func (t *RFC1123Time) UnmarshalJSON(b []byte) (err error) {

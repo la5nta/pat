@@ -133,3 +133,33 @@ func TestListener_RetriesOnFailure(t *testing.T) {
 		t.Errorf("Expected at least 2 Init calls due to retries, got %d", transport.initCallCount.Load())
 	}
 }
+
+type failedAcceptListener struct{ closed chan struct{} }
+
+func (l *failedAcceptListener) Accept() (net.Conn, error) { return nil, net.ErrClosed }
+func (l *failedAcceptListener) Close() error {
+	select {
+	case <-l.closed:
+	default:
+		close(l.closed)
+	}
+	return nil
+}
+func (l *failedAcceptListener) Addr() net.Addr { return nil }
+
+type failedAcceptTransport struct{ ln *failedAcceptListener }
+
+func (m *failedAcceptTransport) Init() (net.Listener, error)    { return m.ln, nil }
+func (m *failedAcceptTransport) Name() string                   { return "failed-accept" }
+func (m *failedAcceptTransport) CurrentFreq() (Frequency, bool) { return 0, false }
+func TestListenerClosesAfterAcceptError(t *testing.T) {
+	ln := &failedAcceptListener{closed: make(chan struct{})}
+	hub := NewListenerHub(createTestApp())
+	hub.Enable(&failedAcceptTransport{ln})
+	select {
+	case <-ln.closed:
+	case <-time.After(time.Second):
+		t.Fatal("listener not closed after Accept failure")
+	}
+	hub.Disable("failed-accept")
+}

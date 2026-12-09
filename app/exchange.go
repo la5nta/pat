@@ -50,10 +50,21 @@ func (a *App) exchange(conn net.Conn, targetCall string, master bool) error {
 		conn:   conn,
 		target: targetCall,
 		master: master,
-		errors: make(chan error),
+		errors: make(chan error, 1),
 	}
-	a.exchangeChan <- e
-	return <-e.errors
+	select {
+	case a.exchangeChan <- e:
+	case <-a.exchangeDone:
+		conn.Close()
+		return context.Canceled
+	}
+	select {
+	case err := <-e.errors:
+		return err
+	case <-a.exchangeDone:
+		conn.Close()
+		return context.Canceled
+	}
 }
 
 type NotifyMBox struct {

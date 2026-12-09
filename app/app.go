@@ -78,7 +78,8 @@ type App struct {
 	mbox     *mailbox.DirHandler
 	formsMgr *forms.Manager
 
-	exchangeChan   chan ex        // The channel that the exchange loop is listening on
+	exchangeChan   chan ex // The channel that the exchange loop is listening on
+	exchangeDone   <-chan struct{}
 	exchangeConn   net.Conn       // Pointer to the active session connection (exchange)
 	dialing        *transport.URL // The connect URL currently being dialed (if any)
 	dialCancelFunc func()         // Context cancellation function for aborting while dialing.
@@ -281,6 +282,7 @@ func (a *App) Run(ctx context.Context, cmd Command, args []string) {
 	if cmd.MayConnect {
 		a.loadHamlibRigs(a.config.HamlibRigs)
 		a.exchangeChan = a.exchangeLoop(ctx)
+		a.exchangeDone = ctx.Done()
 
 		go func() {
 			if a.config.VersionReportingDisabled {

@@ -57,7 +57,9 @@ func (l *Listener) Close() error {
 	default:
 		close(l.done)
 		if l.ln != nil {
-			return l.ln.Close()
+			ln := l.ln
+			l.ln = nil
+			return ln.Close()
 		}
 		return l.err
 	}
@@ -84,13 +86,25 @@ func (l *Listener) listenLoop(h *ListenerHub) {
 			l.ln, l.err = ln, err
 			l.mu.Unlock()
 			if err != nil {
+				if ln != nil {
+					l.mu.Lock()
+					if l.ln != nil {
+						l.ln.Close()
+						l.ln = nil
+					}
+					l.mu.Unlock()
+				}
 				if !silenceErr {
 					log.Printf("Listener %s failed: %s", l.t.Name(), err)
 					log.Printf("Will try to re-establish listener in the background...")
 					silenceErr = true
 					h.websocketHub.UpdateStatus()
 				}
-				time.Sleep(time.Second)
+				select {
+				case <-l.done:
+					return
+				case <-time.After(time.Second):
+				}
 				continue
 			}
 			if silenceErr {
@@ -104,7 +118,7 @@ func (l *Listener) listenLoop(h *ListenerHub) {
 			}
 
 			// Run the accept loop until an error occurs
-			if err := l.acceptLoop(); err != nil {
+			if err := l.acceptLoop(ln); err != nil {
 				select {
 				case <-l.done:
 					// Ignore errors during shutdown
@@ -112,11 +126,16 @@ func (l *Listener) listenLoop(h *ListenerHub) {
 					log.Printf("Accept %s failed: %s", l.t.Name(), err)
 				}
 			}
+			l.mu.Lock()
+			if l.ln != nil {
+				l.ln.Close()
+				l.ln = nil
+			}
+			l.mu.Unlock()
 
 			if b, ok := l.t.(Beaconer); ok {
 				b.BeaconStop()
 			}
-			ln.Close()
 		}
 	}
 }
@@ -125,9 +144,9 @@ type RemoteCaller interface {
 	RemoteCall() string
 }
 
-func (l *Listener) acceptLoop() error {
+func (l *Listener) acceptLoop(ln net.Listener) error {
 	for {
-		conn, err := l.ln.Accept()
+		conn, err := ln.Accept()
 		if err != nil {
 			return err
 		}

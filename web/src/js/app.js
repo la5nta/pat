@@ -17,6 +17,7 @@ import { FormCatalog } from './modules/form-catalog/index.js';
 import { Viewer } from './modules/viewer/index.js';
 import { ProgressBar } from './modules/progress-bar/index.js';
 import { StatusText } from './modules/status-text/index.js';
+import { ThemeMenu } from './modules/theme/index.js';
 
 let wsURL = '';
 let mycall = '';
@@ -67,6 +68,7 @@ $(function() {
   progressBar.init();
   statusText = new StatusText(() => connectModal.toggle());
   statusText.init();
+  new ThemeMenu().init();
 
   // Setup folder navigation
   $('a[data-folder]').on('click', (e) => {

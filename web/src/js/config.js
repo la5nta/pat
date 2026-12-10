@@ -3,7 +3,11 @@ import 'bootstrap/dist/js/bootstrap';
 import 'bootstrap-select';
 import 'bootstrap-tokenfield';
 
+import { watchTheme } from './modules/theme/index.js';
+
 $(document).ready(function() {
+  watchTheme();
+
   // Function to enforce minimum beacon interval
   function enforceMinBeaconInterval(input) {
     const value = parseInt(input.val(), 10);

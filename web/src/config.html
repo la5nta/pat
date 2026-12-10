@@ -16,6 +16,13 @@
   <title>{{.AppName}} - Configuration</title>
   <link rel="icon" type="image/png" href="../dist/static/pat_logo.png">
   <link href="../dist/css/style.css" rel="stylesheet" />
+  <script>
+    // Apply the saved theme before the page is drawn (see js/modules/theme).
+    try {
+      var theme = localStorage.getItem('pat_theme');
+      if (theme === 'light' || theme === 'dark') document.documentElement.setAttribute('data-theme', theme);
+    } catch (e) {}
+  </script>
 </head>
 
 <body>

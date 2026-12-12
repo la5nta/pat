@@ -2,7 +2,9 @@
 package web
 
 import (
+	"crypto/sha256"
 	"embed"
+	"encoding/hex"
 	"html/template"
 	"io"
 	"log"
@@ -12,8 +14,11 @@ import (
 	"os"
 	"path"
 	"strings"
+	"sync"
+	"time"
 
 	"github.com/la5nta/pat/internal/buildinfo"
+	"github.com/la5nta/pat/internal/debug"
 
 	"github.com/gorilla/mux"
 )
@@ -33,8 +38,68 @@ func DistHandler() http.Handler {
 		}
 		return httputil.NewSingleHostReverseProxy(targetURL)
 	default:
-		return http.FileServer(http.FS(embeddedFS))
+		return withETag(http.FileServer(http.FS(embeddedFS)))
 	}
+}
+
+// withETag adds a content ETag and revalidation to the embedded static files,
+// so repeat page loads only transfer headers for unchanged assets. Files in an
+// embedded FS have a zero modification time, so http.FileServer emits no
+// validators without this.
+func withETag(h http.Handler) http.Handler {
+	var cache sync.Map // embedded path -> quoted ETag
+
+	// etagFor returns the content ETag for an embedded file, reading and
+	// hashing it on first use. Read errors mean no ETag; http.FileServer
+	// reports them.
+	etagFor := func(name string) (string, bool) {
+		if v, ok := cache.Load(name); ok {
+			return v.(string), true
+		}
+		t0 := time.Now()
+		data, err := embeddedFS.ReadFile(name)
+		if err != nil {
+			return "", false
+		}
+		sum := sha256.Sum256(data)
+		etag := `"` + hex.EncodeToString(sum[:]) + `"`
+		v, _ := cache.LoadOrStore(name, etag)
+		debug.Printf("ETag calc(%q): %q (spent %s)", name, etag, time.Since(t0))
+		return v.(string), true
+	}
+
+	// etagMatches reports whether an If-None-Match header value matches etag.
+	etagMatches := func(header, etag string) bool {
+		for _, candidate := range strings.Split(header, ",") {
+			candidate = strings.TrimPrefix(strings.TrimSpace(candidate), "W/")
+			if candidate == "*" || candidate == etag {
+				return true
+			}
+		}
+		return false
+	}
+
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// Directory and trailing-slash requests are redirects or listings; let
+		// http.FileServer handle them without an ETag for the wrong resource.
+		if (r.Method != http.MethodGet && r.Method != http.MethodHead) || strings.HasSuffix(r.URL.Path, "/") {
+			h.ServeHTTP(w, r)
+			return
+		}
+		name := strings.TrimPrefix(path.Clean("/"+r.URL.Path), "/")
+		etag, ok := etagFor(name)
+		if !ok {
+			h.ServeHTTP(w, r)
+			return
+		}
+		w.Header().Set("Cache-Control", "no-cache")
+		w.Header().Set("ETag", etag)
+		if etagMatches(r.Header.Get("If-None-Match"), etag) {
+			w.WriteHeader(http.StatusNotModified)
+			return
+		}
+		h.ServeHTTP(w, r)
+	})
 }
 
 // UIHandler returns an HTTP handler that serves the UI pages with the given callsign.

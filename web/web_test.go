@@ -37,6 +37,43 @@ func TestDistHandler(t *testing.T) {
 	}
 }
 
+func TestDistHandlerETag(t *testing.T) {
+	handler := DistHandler()
+	const assetPath = "/dist/js/app.js"
+
+	get := func(ifNoneMatch string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(http.MethodGet, assetPath, nil)
+		if ifNoneMatch != "" {
+			req.Header.Set("If-None-Match", ifNoneMatch)
+		}
+		rec := httptest.NewRecorder()
+		handler.ServeHTTP(rec, req)
+		return rec
+	}
+
+	first := get("")
+	if first.Code != http.StatusOK {
+		t.Fatalf("got status %d, want %d", first.Code, http.StatusOK)
+	}
+	etag := first.Header().Get("ETag")
+	if etag == "" {
+		t.Fatal("got empty ETag")
+	}
+	if got := first.Header().Get("Cache-Control"); got != "no-cache" {
+		t.Errorf("got Cache-Control %q, want %q", got, "no-cache")
+	}
+
+	if rec := get(etag); rec.Code != http.StatusNotModified {
+		t.Errorf("matching ETag: got status %d, want %d", rec.Code, http.StatusNotModified)
+	} else if rec.Body.Len() != 0 {
+		t.Errorf("matching ETag: got %d response body bytes, want 0", rec.Body.Len())
+	}
+
+	if rec := get(`"stale"`); rec.Code != http.StatusOK {
+		t.Errorf("stale ETag: got status %d, want %d", rec.Code, http.StatusOK)
+	}
+}
+
 func TestUIHandler(t *testing.T) {
 	tests := []struct {
 		name       string

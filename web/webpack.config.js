@@ -69,6 +69,20 @@ module.exports = (env, argv) => {
         { from: 'index.html', to: 'index.html' },
         { from: 'config.html', to: 'config.html' },
         { from: 'template.html', to: 'template.html' },
+        // MapLibre is loaded as a classic script (see index.html) so that
+        // webpack 4 does not have to parse its modern JavaScript.
+        {
+          from: '../node_modules/maplibre-gl/dist/maplibre-gl.js',
+          to: 'static/vendor/maplibre-gl.js',
+        },
+        {
+          from: '../node_modules/maplibre-gl/dist/maplibre-gl.css',
+          to: 'static/vendor/maplibre-gl.css',
+        },
+        {
+          from: '../node_modules/maplibre-gl/dist/LICENSE.txt',
+          to: 'static/vendor/maplibre-gl.LICENSE.txt',
+        },
       ]),
 
       // provide jQuery and Popper.js dependencies

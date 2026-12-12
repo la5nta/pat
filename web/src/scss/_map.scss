@@ -1,0 +1,182 @@
+// Map palette, read by MapLibre style setup and the badge sprites as well as
+// the map CSS below. Override these in a dark theme block.
+:root {
+  // Shared offline basemap
+  --map-water: #cfe0ec;
+  --map-land: #f6f3ea;
+  --map-country-border: #b8b2a3;
+  --map-label: #3c3c3c;
+  --map-label-minor: #4a4a4a;
+  --map-label-halo: rgba(255, 255, 255, 0.9);
+
+  // Gateway quality badges and clusters. No prediction (typically VHF/UHF,
+  // which voacapl does not cover) is a light blue that keeps the dark callsign
+  // text readable (contrast 9:1) instead of the 3.8:1 of the Bootstrap blue;
+  // it is the only badge color on installations without voacapl, so it must
+  // also be calm at full saturation of the map.
+  --map-quality-none: #7fc4e8;
+  --map-quality-unusable: rgba(128, 128, 128, 0.55);
+  --map-quality-low: rgb(217, 83, 79);
+  --map-quality-mid: rgb(240, 173, 78);
+  --map-quality-high: rgb(92, 184, 85);
+  --map-badge-text: #1a1a1a;
+
+  // Station markers
+  --map-marker-stroke: #ffffff;
+  --map-own-position: #d9534f;
+
+  // Map chrome
+  --map-frame-border: #ddd;
+  --map-control-icon: #333;
+}
+
+// Map control icons (Feather "map", "maximize", "minimize"). Used as masks so
+// currentColor from the surrounding control supplies the visible color.
+$map-icon-map: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23000'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpolygon%20points='1%206%201%2022%208%2018%2016%2022%2023%2018%2023%202%2016%206%208%202%201%206'/%3E%3Cline%20x1='8'%20y1='2'%20x2='8'%20y2='18'/%3E%3Cline%20x1='16'%20y1='6'%20x2='16'%20y2='22'/%3E%3C/svg%3E");
+$map-icon-maximize: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23000'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M8%203H5a2%202%200%200%200-2%202v3m18%200V5a2%202%200%200%200-2-2h-3m0%2018h3a2%202%200%200%200%202-2v-3M3%2016v3a2%202%200%200%200%202%202h3'/%3E%3C/svg%3E");
+$map-icon-minimize: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23000'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M8%203v3a2%202%200%200%201-2%202H3m18%200h-3a2%202%200%200%201-2-2V3m0%2018v-3a2%202%200%200%201%202-2h3M3%2016h3a2%202%200%200%201%202%202v3'/%3E%3C/svg%3E");
+
+@mixin map-icon-mask($icon) {
+  background-color: currentColor;
+  -webkit-mask-image: $icon;
+  -webkit-mask-position: center;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-size: contain;
+  mask-image: $icon;
+  mask-position: center;
+  mask-repeat: no-repeat;
+  mask-size: contain;
+}
+
+// Map views (RMS list, position report). The map replaces/extends the form
+// content, so it needs a predictable height on both desktop and phone screens.
+.pat-map {
+  width: 100%;
+  height: 45vh;
+  min-height: 260px;
+  max-height: 520px;
+  border: 1px solid var(--map-frame-border);
+  border-radius: 2px;
+}
+
+.pat-map-icon {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  vertical-align: -2px;
+  @include map-icon-mask($map-icon-map);
+}
+
+#rmslist-map-wrap {
+  margin-top: 10px;
+}
+
+.rms-map-popup {
+  padding: 2px 4px;
+  font-size: 13px;
+  line-height: 1.4;
+  text-align: left;
+}
+
+// The callsign is the popup's header: right aligned, everything below it
+// stays left aligned.
+.rms-map-popup > strong {
+  display: block;
+  text-align: right;
+}
+
+.rms-map-popup-detail {
+  margin-top: 2px;
+}
+
+.rms-map-popup-bands {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  margin-top: 6px;
+}
+
+.rms-band-badge {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 8px;
+  color: var(--map-badge-text);
+  font-size: 11px;
+  font-weight: bold;
+}
+
+.rms-map-popup-action {
+  margin-top: 8px;
+}
+
+.rms-map-popup-secondary {
+  margin-top: 4px;
+}
+
+// Maximize control for the RMS map. It is a MapLibre control group of its own,
+// so it stacks below the zoom buttons and keeps their look.
+.pat-map .maplibregl-ctrl-group button.pat-map-maximize-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--map-control-icon);
+}
+
+.pat-map .maplibregl-ctrl-group button.pat-map-maximize-button::before {
+  content: '';
+  width: 16px;
+  height: 16px;
+  @include map-icon-mask($map-icon-maximize);
+}
+
+.pat-map .maplibregl-ctrl-group button.pat-map-maximize-button[aria-pressed='true']::before {
+  @include map-icon-mask($map-icon-minimize);
+}
+
+// Maximized RMS map: the map takes over the modal, keeping only the header and
+// the RMS filter row in place while the dialog grows to the viewport height.
+#connectModal.connect-maximized .modal-dialog.modal-lg .modal-content {
+  height: calc(100vh - 60px);
+  display: flex;
+  flex-direction: column;
+}
+
+#connectModal.connect-maximized .modal-header {
+  flex: 0 0 auto;
+}
+
+#connectModal.connect-maximized .modal-body,
+#connectModal.connect-maximized .modal-content > .modal-footer:not(#rmslist-container) {
+  display: none;
+}
+
+#connectModal.connect-maximized #rmslist-container {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+#connectModal.connect-maximized #rmslist-container > .form-group {
+  flex: 0 0 auto;
+}
+
+#connectModal.connect-maximized #rmslist-map-wrap {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+#connectModal.connect-maximized #rmslist-map {
+  height: 100%;
+  min-height: 0;
+  max-height: none;
+}
+
+// Keep the map/list toggles from overflowing the modal footer on narrow
+// screens.
+@media (max-width: 359px) {
+  #connectModal .modal-footer .btn {
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+}

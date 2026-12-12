@@ -142,3 +142,23 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
+
+==============================================================================
+
+Name: MapLibre GL JS
+Version: v4.7.1
+Repository: github.com/maplibre/maplibre-gl-js
+License: BSD 3-Clause. Full text ships as static/vendor/maplibre-gl.LICENSE.txt
+
+==============================================================================
+
+Name: Noto Sans Regular
+Repository: github.com/notofonts/noto-fonts
+License: SIL Open Font License 1.1. Full text ships as static/fonts/OFL.txt
+
+==============================================================================
+
+Name: Natural Earth
+Repository: github.com/nvkelso/natural-earth-vector
+Revision: ca96624a56bd078437bca8184e78163e5039ad19
+License: Public domain (naturalearthdata.com)

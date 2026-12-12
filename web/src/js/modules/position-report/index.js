@@ -3,7 +3,7 @@ import { alert, dateFormat, isInsecureOrigin } from '../utils/index.js';
 import { PositionMap } from './position-map';
 import { watchPosition } from '../position/index.js';
 
-export class Geolocation {
+export class PositionReport {
   constructor(statusPopover) {
     this.statusPopover = statusPopover;
     this.positionMap = new PositionMap();
@@ -17,7 +17,7 @@ export class Geolocation {
 
   init() {
     if (!this.$container.length) {
-      console.error('Geolocation module: Container not found');
+      console.error('Position report module: Container not found');
       return;
     }
 

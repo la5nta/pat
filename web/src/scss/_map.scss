@@ -67,7 +67,8 @@ $map-icon-minimize: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/20
   @include map-icon-mask($map-icon-map);
 }
 
-#rmslist-map-wrap {
+#rmslist-map-wrap,
+#posMapWrap {
   margin-top: 10px;
 }
 

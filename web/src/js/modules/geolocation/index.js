@@ -1,15 +1,18 @@
 import $ from 'jquery';
 import { alert, dateFormat, isInsecureOrigin } from '../utils/index.js';
+import { PositionMap } from './position-map';
 import { watchPosition } from '../position/index.js';
 
 export class Geolocation {
   constructor(statusPopover) {
     this.statusPopover = statusPopover;
+    this.positionMap = new PositionMap();
     this.$container = $('#posModal');
     this.watch = null;
     // Set when the user picks a position themselves; stops the position source
     // from overwriting it. Cleared every time the modal is opened.
     this.manualOverride = false;
+    this.centered = false;
   }
 
   init() {
@@ -24,6 +27,12 @@ export class Geolocation {
 
     this.$container.find('#pos_lat, #pos_long').on('input', () => this.onManualPosition());
 
+    this.$mapWrap = this.$container.find('#posMapWrap');
+    this.positionMap.onManualSet = () => this.onManualPosition();
+    if (!this.positionMap.init(this.$container)) {
+      this.$mapWrap.hide();
+    }
+
     this.$container.on('shown.bs.modal', () => {
       this.onModalShown();
     });
@@ -35,6 +44,9 @@ export class Geolocation {
 
   onModalShown() {
     this.manualOverride = false;
+    this.centered = false;
+    const mapShown = this.positionMap.show();
+    this.$mapWrap.toggle(mapShown);
     this.startWatch();
   }
 
@@ -76,6 +88,9 @@ export class Geolocation {
     } else {
       this.setStatus('No GPS available, using the configured locator position.');
     }
+
+    this.positionMap.setPosition(position.lat, position.lon, { center: !this.centered });
+    this.centered = true;
   }
 
   showStatus(status, detail) {
@@ -130,9 +145,9 @@ export class Geolocation {
   }
 
   /**
-   * The user picked a position themselves (typed it or, once the map exists,
-   * dragged the marker). Stop the position source from overwriting it, and
-   * stamp the report so it posts with a valid date.
+   * The user picked a position themselves (typed it, dragged the marker or
+   * clicked the map). Stop the position source from overwriting it, and stamp
+   * the report so it posts with a valid date.
    */
   onManualPosition() {
     if (!this.manualOverride) {
@@ -141,5 +156,9 @@ export class Geolocation {
     }
     this.$container.find('#pos_ts').val(Date.now());
     this.setStatus('Position set manually.');
+    const position = this.positionMap.readInputs();
+    if (position) {
+      this.positionMap.setPosition(position.lat, position.lon);
+    }
   }
 }

@@ -105,8 +105,9 @@ func (r ByDist) Less(i, j int) bool {
 }
 
 func (a *App) ReadRMSList(ctx context.Context, forceDownload bool, filterFn func(rms RMS) (keep bool)) ([]RMS, error) {
-	me, err := a.config.Locator.Point()
-	if err != nil {
+	hasLocator := a.config.Locator.Valid()
+	me, _ := a.config.Locator.Point()
+	if !hasLocator {
 		log.Print("Missing or Invalid Locator, will not compute distance and Azimuth")
 	}
 
@@ -147,10 +148,11 @@ func (a *App) ReadRMSList(ctx context.Context, forceDownload bool, filterFn func
 			if chURL := toURL(channel, gw.Callsign); chURL != nil {
 				r.URL = &JSONURL{*chURL}
 			}
-			hasLocator := me != cfg.MaidenheadPoint{}
-			if them, err := cfg.MaidenheadLocator(channel.Gridsquare).Point(); err == nil && hasLocator {
-				r.Distance = JSONFloat64(me.Distance(them))
-				r.Azimuth = JSONFloat64(me.Bearing(them))
+			if locator := cfg.MaidenheadLocator(channel.Gridsquare); locator.Valid() && hasLocator {
+				if them, err := locator.Point(); err == nil {
+					r.Distance = JSONFloat64(me.Distance(them))
+					r.Azimuth = JSONFloat64(me.Bearing(them))
+				}
 			}
 			if keep := filterFn(r); !keep {
 				continue

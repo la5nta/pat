@@ -1,10 +1,15 @@
-import { alert, isInsecureOrigin, dateFormat } from '../utils/index.js';
+import $ from 'jquery';
+import { alert, dateFormat, isInsecureOrigin } from '../utils/index.js';
+import { watchPosition } from '../position/index.js';
 
 export class Geolocation {
   constructor(statusPopover) {
     this.statusPopover = statusPopover;
     this.$container = $('#posModal');
-    this.posId = 0;
+    this.watch = null;
+    // Set when the user picks a position themselves; stops the position source
+    // from overwriting it. Cleared every time the modal is opened.
+    this.manualOverride = false;
   }
 
   init() {
@@ -17,6 +22,8 @@ export class Geolocation {
       this.postPosition();
     });
 
+    this.$container.find('#pos_lat, #pos_long').on('input', () => this.onManualPosition());
+
     this.$container.on('shown.bs.modal', () => {
       this.onModalShown();
     });
@@ -26,37 +33,78 @@ export class Geolocation {
     });
   }
 
-  handleGeolocationError(error) {
-    let message = 'Geolocation error.';
-    if (error && error.message) {
-      message = error.message;
-    }
-    if (error.message.search('insecure origin') > 0 || isInsecureOrigin()) {
-      this.statusPopover.displayInsecureOriginWarning('geolocation');
-    }
-    this.statusPopover.showGeolocationError(message);
-    this.$container.find('#pos_status').html('Geolocation unavailable.');
+  onModalShown() {
+    this.manualOverride = false;
+    this.startWatch();
   }
 
-  updatePositionGeolocation(pos) {
-    let d;
-    if (/^((?!chrome|android).)*safari/i.test(navigator.userAgent)) {
-      d = new Date();
+  onModalHidden() {
+    this.stopWatch();
+  }
+
+  startWatch() {
+    this.stopWatch();
+    this.watch = watchPosition((position) => this.applyPosition(position), {
+      onStatus: (status, detail) => this.showStatus(status, detail),
+    });
+  }
+
+  stopWatch() {
+    if (this.watch) {
+      this.watch.stop();
+      this.watch = null;
+    }
+  }
+
+  applyPosition(position) {
+    if (this.manualOverride) {
+      return;
+    }
+    this.$container.find('#pos_lat').val(position.lat);
+    this.$container.find('#pos_long').val(position.lon);
+    this.$container
+      .find('#pos_ts')
+      .val(position.time ? new Date(position.time).getTime() : Date.now());
+
+    const updated = position.time
+      ? ' Last position update ' + dateFormat(new Date(position.time))
+      : '';
+    if (position.source === 'gpsd') {
+      this.setStatus('Position received from GPS device.' + updated);
+    } else if (position.source === 'frontend') {
+      this.setStatus('Position received from browser geolocation.' + updated);
     } else {
-      d = new Date(pos.timestamp);
+      this.setStatus('No GPS available, using the configured locator position.');
     }
-    this.$container.find('#pos_status').html('Last position update ' + dateFormat(d) + '...');
-    this.$container.find('#pos_lat').val(pos.coords.latitude);
-    this.$container.find('#pos_long').val(pos.coords.longitude);
-    this.$container.find('#pos_ts').val(d.getTime());
   }
 
-  updatePositionGPS(gpsData) {
-    const d = new Date(gpsData.Time);
-    this.$container.find('#pos_status').html('Last position update ' + dateFormat(d) + '...');
-    this.$container.find('#pos_lat').val(gpsData.Lat);
-    this.$container.find('#pos_long').val(gpsData.Lon);
-    this.$container.find('#pos_ts').val(d.getTime());
+  showStatus(status, detail) {
+    switch (status) {
+      case 'requesting':
+        this.setStatus('Checking if GPS device is available');
+        break;
+      case 'browser':
+        this.setStatus('Waiting for position (geolocation)...');
+        break;
+      case 'accuracy':
+        this.setStatus('Waiting for better GPS accuracy... (current: ' + Math.round(detail) + 'm)');
+        break;
+      case 'unsupported':
+        this.setStatus('Geolocation is not supported by this browser.');
+        break;
+      case 'error':
+        this.setStatus('Geolocation unavailable.');
+        if (isInsecureOrigin()) {
+          this.statusPopover.displayInsecureOriginWarning('geolocation');
+        }
+        break;
+      default:
+        break;
+    }
+  }
+
+  setStatus(text) {
+    this.$container.find('#pos_status').text(text);
   }
 
   postPosition() {
@@ -81,39 +129,17 @@ export class Geolocation {
     });
   }
 
-  onModalShown() {
-    $.ajax({
-      url: '/api/current_gps_position',
-      dataType: 'json',
-      beforeSend: () => {
-        this.$container.find('#pos_status').html('Checking if GPS device is available');
-      },
-      success: (gpsData) => {
-        this.$container.find('#pos_status').html('GPS position received');
-        this.$container.find('#pos_status').html('<strong>Waiting for position from GPS device...</strong>');
-        this.updatePositionGPS(gpsData);
-      },
-      error: () => {
-        this.$container.find('#pos_status').html('GPS device not available!');
-        if (navigator.geolocation) {
-          this.$container.find('#pos_status').html('<strong>Waiting for position (geolocation)...</strong>');
-          const geoOptions = { enableHighAccuracy: true, maximumAge: 0 };
-          this.posId = navigator.geolocation.watchPosition(
-            (pos) => this.updatePositionGeolocation(pos),
-            (error) => this.handleGeolocationError(error),
-            geoOptions
-          );
-        } else {
-          this.$container.find('#pos_status').html('Geolocation is not supported by this browser.');
-        }
-      },
-    });
-  }
-
-  onModalHidden() {
-    if (navigator.geolocation && this.posId !== 0) {
-      navigator.geolocation.clearWatch(this.posId);
-      this.posId = 0;
+  /**
+   * The user picked a position themselves (typed it or, once the map exists,
+   * dragged the marker). Stop the position source from overwriting it, and
+   * stamp the report so it posts with a valid date.
+   */
+  onManualPosition() {
+    if (!this.manualOverride) {
+      this.manualOverride = true;
+      this.stopWatch();
     }
+    this.$container.find('#pos_ts').val(Date.now());
+    this.setStatus('Position set manually.');
   }
 }

@@ -593,3 +593,7 @@ input[type='radio'] {
 }
 
 @import 'map';
+
+// Dark theme, applied per the system color scheme (see _dark.scss)
+@import 'dark';
+@include pat-themes;

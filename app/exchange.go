@@ -274,6 +274,7 @@ func (a *App) AbortActiveConnection(dirty bool) (ok bool) {
 	ardopTNC, _ := a.modems.Current(MethodArdop).(*ardop.TNC)
 	varaFM, _ := a.modems.Current(MethodVaraFM).(varaModem)
 	varaHF, _ := a.modems.Current(MethodVaraHF).(varaModem)
+	merc, _ := a.modems.Current(MethodMercury).(mercuryModem)
 	var ptc *pactor.Modem
 	if p, ok := a.modems.Current(MethodPactorSerial).(*pactorModem); ok {
 		ptc = p.modem()
@@ -314,6 +315,19 @@ func (a *App) AbortActiveConnection(dirty bool) (ok bool) {
 		log.Println("Disconnecting varahf...")
 		go func() {
 			if err := varaHF.Close(); err != nil {
+				log.Println(err)
+			}
+		}()
+		return true
+	case merc.Modem != nil && !merc.Idle():
+		if dirty {
+			log.Println("Dirty disconnecting mercury...")
+			merc.Abort()
+			return true
+		}
+		log.Println("Disconnecting mercury...")
+		go func() {
+			if err := merc.Disconnect(); err != nil {
 				log.Println(err)
 			}
 		}()

@@ -20,6 +20,7 @@ import (
 	"github.com/la5nta/pat/internal/buildinfo"
 	"github.com/la5nta/pat/internal/debug"
 	"github.com/la5nta/pat/internal/prehook"
+	"github.com/la5nta/pat/mercury"
 
 	"github.com/harenber/Pat-PTB"
 	"github.com/harenber/ptc-go/v2/pactor"
@@ -257,6 +258,7 @@ func (a *App) newModemHub() *ModemHub {
 		MethodArdop:         a.openARDOP,
 		MethodVaraHF:        a.openVARAHF,
 		MethodVaraFM:        a.openVARAFM,
+		MethodMercury:       a.openMercury,
 		MethodAX25AGWPE:     a.openAGWPE,
 		MethodPactorSerial:  a.openPactor,
 		MethodPactorPTB:     a.openPTB,
@@ -489,6 +491,81 @@ func (a *App) openVARA(scheme string, conf cfg.VaraConfig) (*vara.Modem, error) 
 	v, _ := m.Version()
 	log.Printf("VARA modem (%s) initialized", v)
 	return m, nil
+}
+
+type mercuryModem struct{ *mercury.Modem }
+
+func (m mercuryModem) Ping() error {
+	if !m.Modem.Ping() {
+		return errors.New("ping failed")
+	}
+	return nil
+}
+
+func (a *App) openMercury() (Modem, error) {
+	conf := a.config.Mercury
+	mConf, err := mercuryModemConfig(conf.Addr)
+	if err != nil {
+		return nil, err
+	}
+	m, err := mercury.NewModem(a.options.MyCall, mConf, mercurySecondaries(a.config.AuxAddrs)...)
+	if err != nil {
+		return nil, fmt.Errorf("mercury initialization failed: %w", err)
+	}
+	fail := func(err error) (Modem, error) {
+		m.Close()
+		return nil, err
+	}
+	m.SetBusyFunc(a.onBusyChannel)
+
+	if bw := conf.Bandwidth; bw != 0 {
+		if err := m.SetBandwidth(fmt.Sprint(bw)); err != nil {
+			return fail(err)
+		}
+	}
+	if conf.PTTControl {
+		rig, ok := a.rigs[conf.Rig]
+		if !ok {
+			return fail(fmt.Errorf("unable to set PTT rig '%s': not defined or not loaded", conf.Rig))
+		}
+		m.SetPTT(rig)
+	}
+	v, _ := m.Version()
+	log.Printf("Mercury modem (%s) initialized", v)
+	return mercuryModem{m}, nil
+}
+
+// mercurySecondaries returns the auxiliary addresses Mercury can answer calls to:
+// callsigns only (not email addresses), and at most the four Mercury holds.
+func mercurySecondaries(aux []cfg.AuxAddr) []string {
+	var calls []string
+	for _, a := range aux {
+		call := strings.ToUpper(a.Address)
+		if call == "" || strings.ContainsFunc(call, func(r rune) bool {
+			return !(r >= 'A' && r <= 'Z' || r >= '0' && r <= '9' || r == '-')
+		}) {
+			continue
+		}
+		calls = append(calls, call)
+	}
+	if len(calls) > 4 {
+		log.Printf("Mercury answers at most 4 auxiliary callsigns; ignoring %q", calls[4:])
+		calls = calls[:4]
+	}
+	return calls
+}
+
+// mercuryModemConfig leaves DataPort unset; the driver uses the control port + 1.
+func mercuryModemConfig(addr string) (mercury.ModemConfig, error) {
+	host, portStr, err := net.SplitHostPort(addr)
+	if err != nil {
+		return mercury.ModemConfig{}, fmt.Errorf("invalid mercury addr %q: %w", addr, err)
+	}
+	port, err := strconv.Atoi(portStr)
+	if err != nil || port <= 0 {
+		return mercury.ModemConfig{}, fmt.Errorf("invalid mercury addr %q: bad port", addr)
+	}
+	return mercury.ModemConfig{Host: host, CmdPort: port}, nil
 }
 
 func (a *App) openAGWPE() (Modem, error) {

@@ -118,6 +118,7 @@ func printInteractiveUsage() {
 		app.MethodTelnet,
 		app.MethodVaraHF,
 		app.MethodVaraFM,
+		app.MethodMercury,
 	}
 	fmt.Println("Transports:", strings.Join(transports, ", "))
 

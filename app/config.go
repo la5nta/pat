@@ -117,6 +117,9 @@ func LoadConfig(cfgPath string, fallback cfg.Config) (config cfg.Config, err err
 	if config.VaraFM.IsZero() {
 		config.VaraFM = cfg.DefaultConfig.VaraFM
 	}
+	if config.Mercury.IsZero() {
+		config.Mercury = cfg.DefaultConfig.Mercury
+	}
 
 	// Ensure GPSd has a default value
 	if config.GPSd == (cfg.GPSdConfig{}) {

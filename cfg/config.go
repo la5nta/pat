@@ -106,6 +106,7 @@ type Config struct {
 	Telnet    TelnetConfig    `json:"telnet"`     // See TelnetConfig.
 	VaraHF    VaraConfig      `json:"varahf"`     // See VaraConfig.
 	VaraFM    VaraConfig      `json:"varafm"`     // See VaraConfig.
+	Mercury   MercuryConfig   `json:"mercury"`    // See MercuryConfig.
 
 	// See GPSdConfig.
 	GPSd GPSdConfig `json:"gpsd"`
@@ -311,6 +312,22 @@ type PTBConfig struct {
 
 func (p PTBConfig) IsZero() bool { return p == (PTBConfig{}) }
 
+type MercuryConfig struct {
+	// Network address of the Mercury control port (e.g. localhost:8300). The data port is the next port.
+	Addr string `json:"addr"`
+
+	// (optional) Default/listen bandwidth (500/2300/2750 Hz). Mercury's own default if unset.
+	Bandwidth int `json:"bandwidth,omitempty"`
+
+	// (optional) Reference name to the Hamlib rig to control frequency and ptt.
+	Rig string `json:"rig"`
+
+	// Set to true if hamlib should control PTT. Leave false if Mercury keys the radio itself.
+	PTTControl bool `json:"ptt_ctrl"`
+}
+
+func (m MercuryConfig) IsZero() bool { return m == (MercuryConfig{}) }
+
 type TelnetConfig struct {
 	// Network address (and port) to listen for telnet-p2p connections (e.g. :8774).
 	ListenAddr string `json:"listen_addr"`
@@ -452,6 +469,9 @@ var DefaultConfig = Config{
 		Bandwidth: 2300,
 	},
 	VaraFM: VaraConfig{
+		Addr: "localhost:8300",
+	},
+	Mercury: MercuryConfig{
 		Addr: "localhost:8300",
 	},
 	GPSd: GPSdConfig{

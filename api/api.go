@@ -23,6 +23,7 @@ import (
 	"github.com/la5nta/pat/internal/buildinfo"
 	"github.com/la5nta/pat/internal/gpsd"
 	"github.com/la5nta/pat/internal/patapi"
+	"github.com/la5nta/pat/mercury"
 	"github.com/la5nta/pat/web"
 
 	"github.com/gorilla/mux"
@@ -275,6 +276,11 @@ func (h Handler) bandwidthsHandler(w http.ResponseWriter, req *http.Request) {
 	case app.MethodVaraHF:
 		resp.Bandwidths = vara.Bandwidths()
 		if bw := h.Config().VaraHF.Bandwidth; bw != 0 {
+			resp.Default = fmt.Sprintf("%d", bw)
+		}
+	case app.MethodMercury:
+		resp.Bandwidths = mercury.Bandwidths()
+		if bw := h.Config().Mercury.Bandwidth; bw != 0 {
 			resp.Default = fmt.Sprintf("%d", bw)
 		}
 	}

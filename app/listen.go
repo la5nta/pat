@@ -61,6 +61,8 @@ func (a *App) Listen(listenStr string) {
 			a.listenHub.Enable(PTBListener{a})
 		case MethodRatchet:
 			a.listenHub.Enable(RatchetListener{a})
+		case MethodMercury:
+			a.listenHub.Enable(MercuryListener{a})
 		case MethodAX25SerialTNC, MethodSerialTNCDeprecated, MethodPactorSerial:
 			log.Printf("%s listen not implemented, ignoring.", method)
 		default:
@@ -218,6 +220,28 @@ func (l RatchetListener) Init() (net.Listener, error) {
 
 func (l RatchetListener) CurrentFreq() (Frequency, bool) {
 	if rig, ok := l.a.VFOForRig(l.a.Config().Ratchet.Rig); ok {
+		f, _ := rig.GetFreq()
+		return Frequency(f), ok
+	}
+	return 0, false
+}
+
+type MercuryListener struct {
+	a interface {
+		Config() cfg.Config
+		VFOForRig(string) (hamlib.VFO, bool)
+		listenModem(string) (Modem, net.Listener, error)
+	}
+}
+
+func (l MercuryListener) Name() string { return MethodMercury }
+func (l MercuryListener) Init() (net.Listener, error) {
+	_, ln, err := l.a.listenModem(MethodMercury)
+	return ln, err
+}
+
+func (l MercuryListener) CurrentFreq() (Frequency, bool) {
+	if rig, ok := l.a.VFOForRig(l.a.Config().Mercury.Rig); ok {
 		f, _ := rig.GetFreq()
 		return Frequency(f), ok
 	}

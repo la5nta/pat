@@ -32,6 +32,7 @@ transport:
   varahf:          VARA HF TNC
   varafm:          VARA FM TNC
   ratchet:         Ratchet HF modem (experimental, peer-to-peer only)
+  mercury:         Mercury OFDM modem
   ax25:            AX.25 (Default - uses engine specified in config)
   ax25+agwpe:      AX.25 (AGWPE/Direwolf)
   ax25+linux:      AX.25 (Linux kernel)
@@ -73,5 +74,6 @@ params:
   connect varahf:///LA1B               Connect to RMS HF Gateway LA1B using VARA HF TNC.
   connect varafm:///LA5NTA             Connect to LA5NTA using VARA FM TNC.
   connect ratchet:///LA5NTA            Connect to LA5NTA using the Ratchet modem.
+  connect mercury:///LA1B              Connect to LA1B using the Mercury modem.
 `
 )

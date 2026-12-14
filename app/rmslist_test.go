@@ -189,6 +189,30 @@ func Test_toURL(t *testing.T) {
 			},
 			want: parseURL("varafm:///KU0HN-10?freq=145670"),
 		},
+		{
+			name: "mercury announces vara",
+			args: args{
+				channel: cmsapi.GatewayChannel{
+					ServiceCode:    "MERCURY",
+					Frequency:      7103000,
+					SupportedModes: "VARA",
+				},
+				targetCall: "KO0OOO",
+			},
+			want: parseURL("mercury:///KO0OOO?bw=2300&freq=7101.5"),
+		},
+		{
+			name: "mercury announces vara 500",
+			args: args{
+				channel: cmsapi.GatewayChannel{
+					ServiceCode:    "MERCURY",
+					Frequency:      7103000,
+					SupportedModes: "VARA 500",
+				},
+				targetCall: "KO0OOO",
+			},
+			want: parseURL("mercury:///KO0OOO?bw=500&freq=7101.5"),
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

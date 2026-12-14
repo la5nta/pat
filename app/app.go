@@ -41,6 +41,7 @@ const (
 	MethodVaraHF  = "varahf"
 	MethodVaraFM  = "varafm"
 	MethodRatchet = "ratchet"
+	MethodMercury = "mercury"
 
 	MethodPactor       = "pactor"
 	MethodPactorSerial = MethodPactor + "+serial"
@@ -151,6 +152,8 @@ func (a *App) VFOForTransport(transport string) (vfo hamlib.VFO, rigName string,
 		rig = a.config.VaraFM.Rig
 	case transport == MethodRatchet:
 		rig = a.config.Ratchet.Rig
+	case transport == MethodMercury:
+		rig = a.config.Mercury.Rig
 	default:
 		return vfo, "", false, fmt.Errorf("not supported with transport '%s'", transport)
 	}

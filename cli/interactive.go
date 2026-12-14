@@ -119,6 +119,7 @@ func printInteractiveUsage() {
 		app.MethodVaraHF,
 		app.MethodVaraFM,
 		app.MethodRatchet,
+		app.MethodMercury,
 	}
 	fmt.Println("Transports:", strings.Join(transports, ", "))
 

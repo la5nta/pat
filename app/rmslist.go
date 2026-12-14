@@ -348,7 +348,7 @@ var experimentalModeMappings = []serviceModeMapping{
 	{"AETHER", "Aether HF", "VARA", "VARA FM", ""},
 	{"DATA2G", "Data2G", "VARA", "VARA FM", ""},
 	{"IONHF", "Ion HF", "VARA", "VARA FM", ""},
-	{"MERCURY", "Mercury", "VARA", "VARA FM", ""},
+	{"MERCURY", "Mercury", "VARA", "VARA FM", MethodMercury}, // Mercury announces as VARA HF.
 	{"MODEM73", "MODEM73", "PACKET", "", ""},
 	{"VARDEFM", "VardeFM", "VARA", "", MethodVaraFM}, // VardeFM is an FM modem that announces as plain VARA.
 }

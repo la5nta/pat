@@ -31,6 +31,7 @@ transport:
   pactor+ptb:      SCS PTB modems using PTB (PACTOR-TCP-Bridge - modern PACTOR driver)
   varahf:          VARA HF TNC
   varafm:          VARA FM TNC
+  mercury:         Mercury OFDM modem
   ax25:            AX.25 (Default - uses engine specified in config)
   ax25+agwpe:      AX.25 (AGWPE/Direwolf)
   ax25+linux:      AX.25 (Linux kernel)
@@ -70,5 +71,6 @@ params:
   connect pactor+ptb:///LA3F           Connect to LA3F using the PACTOR-TCP-Bridge (PTB) engine.
   connect varahf:///LA1B               Connect to RMS HF Gateway LA1B using VARA HF TNC.
   connect varafm:///LA5NTA             Connect to LA5NTA using VARA FM TNC.
+  connect mercury:///LA1B              Connect to LA1B using the Mercury modem.
 `
 )

@@ -161,6 +161,7 @@ class RmslistView {
     // Update rmslist view based on transport
     switch (transport) {
       case 'ardop':
+      case 'mercury':
       case 'pactor':
       case 'varafm':
       case 'varahf':

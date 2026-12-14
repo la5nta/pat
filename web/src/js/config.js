@@ -318,7 +318,7 @@ $(document).ready(function() {
   });
 
   // Initialize Bootstrap Select components and tokenfield
-  $('#ardop_arq_bandwidth, #vara_hf_bandwidth').selectpicker();
+  $('#ardop_arq_bandwidth, #mercury_bandwidth, #vara_hf_bandwidth').selectpicker();
   const tokenfieldConfig = {
     delimiter: [',', ';', ' '],
     createTokensOnBlur: true,
@@ -394,6 +394,8 @@ $(document).ready(function() {
       $('.pactor-engine-config .panel-collapse').collapse('hide');
       $('#pactor_engine').val(config.pactor.engine).trigger('change');
       $('#pactor_ptb_addr').val(config.pactor_ptb.addr);
+      $('#mercury_addr').val(config.mercury.addr);
+      $('#mercury_bandwidth').val(config.mercury.bandwidth || '').selectpicker('refresh');
       $('#vara_hf_addr').val(config.varahf.addr);
       $('#vara_hf_bandwidth').val(config.varahf.bandwidth || '').selectpicker('refresh');
       $('#vara_fm_addr').val(config.varafm.addr);
@@ -404,6 +406,8 @@ $(document).ready(function() {
       $('#ardop_ptt_ctrl').prop('checked', config.ardop.ptt_ctrl);
       $('#ax25_rig').val(config.ax25.rig);
       $('#pactor_rig').val(config.pactor.rig);
+      $('#mercury_rig').val(config.mercury.rig);
+      $('#mercury_ptt_ctrl').prop('checked', config.mercury.ptt_ctrl);
       $('#vara_hf_rig').val(config.varahf.rig);
       $('#vara_hf_ptt_ctrl').prop('checked', config.varahf.ptt_ctrl);
       $('#vara_fm_rig').val(config.varafm.rig);
@@ -578,6 +582,14 @@ $(document).ready(function() {
     updatedConfig.pactor_ptb = {
       ...originalConfig.pactor_ptb,
       addr: $('#pactor_ptb_addr').val()
+    };
+    // Merge mercury config with existing values
+    updatedConfig.mercury = {
+      ...originalConfig.mercury,
+      addr: $('#mercury_addr').val(),
+      bandwidth: parseInt($('#mercury_bandwidth').val(), 10) || 0, // 0 = default
+      rig: $('#mercury_rig').val(),
+      ptt_ctrl: $('#mercury_ptt_ctrl').is(':checked')
     };
     // Merge varahf config with existing values
     updatedConfig.varahf = {

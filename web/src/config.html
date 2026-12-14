@@ -308,6 +308,51 @@
                         <div class="panel panel-default">
                           <div class="panel-heading">
                             <h4 class="panel-title">
+                              <a data-toggle="collapse" href="#mercuryCollapse">Mercury</a>
+                            </h4>
+                          </div>
+                          <div id="mercuryCollapse" class="panel-collapse collapse">
+                            <div class="panel-body">
+                              <div class="checkbox">
+                                <label>
+                                  <input type="checkbox" name="listen_methods[]" value="mercury">
+                                  Listen for inbound P2P traffic
+                                </label>
+                              </div>
+                              <div class="form-group">
+                                <label for="mercury_addr">Modem Address</label>
+                                <input type="text" class="form-control" id="mercury_addr" placeholder="localhost:8300"
+                                  name="mercury_addr">
+                                <small class="form-text text-muted">Control port. The data port is the next port.</small>
+                              </div>
+                              <div class="form-group">
+                                <label for="mercury_bandwidth">Bandwidth</label>
+                                <select class="form-control" id="mercury_bandwidth" name="mercury_bandwidth">
+                                  <option value="">Default (2300 Hz)</option>
+                                  <option value="500">500 Hz</option>
+                                  <option value="2300">2300 Hz</option>
+                                  <option value="2750">2750 Hz</option>
+                                </select>
+                              </div>
+                              <div class="form-group">
+                                <label for="mercury_rig">Rig</label>
+                                <select class="form-control rig-select" id="mercury_rig" name="mercury_rig">
+                                  <option value="">None</option>
+                                </select>
+                              </div>
+                              <div class="checkbox">
+                                <label>
+                                  <input type="checkbox" id="mercury_ptt_ctrl" name="mercury_ptt_ctrl">
+                                  PTT Control
+                                </label>
+                                <small class="form-text text-muted">Leave off if Mercury keys the radio itself.</small>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                        <div class="panel panel-default">
+                          <div class="panel-heading">
+                            <h4 class="panel-title">
                               <a data-toggle="collapse" href="#varaHfCollapse">Vara HF</a>
                             </h4>
                           </div>

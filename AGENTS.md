@@ -15,7 +15,7 @@ Pat accepts AI-assisted contributions under the [AI Policy](AI_POLICY.md), which
 - **Linux/AX.25:** on Linux with cgo, `make.bash` adds the `libax25` build tag and links against libax25. Run `./make.bash libax25` first to download and compile a static copy into `.build/`, or set `CGO_LDFLAGS` to an existing `libax25.a`. Without the tag, the default AX.25 engine is AGWPE rather than Linux native.
 - **Local wl2k-go changes:** core Winlink/B2F protocol code lives in `github.com/la5nta/wl2k-go`. To build against a local checkout, clone it next to this repo and add `replace github.com/la5nta/wl2k-go => ../wl2k-go` to `go.mod`, then run `go mod tidy`. Do not commit the resulting `go.mod`/`go.sum` changes; submit wl2k-go changes first.
 - **Other make targets:** `./make.bash web` rebuilds web assets (via Docker); `./make.bash embed` refreshes embedded propagation/CMS data from the network (only when intentionally updating those files); `./make.bash pre-release` runs web build + embed + govulncheck.
-- **Packaging:** Debian uses `dpkg-buildpackage -d -us -uc`; macOS requires the `packagesbuild` tool and `./make.bash` then emits a `.pkg`.
+- **Packaging:** Debian uses `dpkg-buildpackage -d -us -uc`; macOS uses `pkgbuild` and `productbuild` (from the Xcode Command Line Tools) via `osx/make.bash`, and `./make.bash` then emits an unsigned `.pkg`.
 
 ## Architecture
 

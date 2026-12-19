@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<installer-gui-script minSpecVersion="1">
+    <title>Pat</title>
+    <license file="LICENSE"/>
+    <readme file="readme.rtf"/>
+    <welcome file="welcome.html"/>
+    <options customize="never" require-scripts="false" hostArchitectures="@HOST_ARCH@"/>
+    <domains enable_anywhere="false" enable_currentUserHome="false" enable_localSystem="true"/>
+    <choices-outline>
+        <line choice="pat"/>
+    </choices-outline>
+    <choice id="pat" visible="false">
+        <pkg-ref id="io.getpat.pat"/>
+    </choice>
+    <pkg-ref id="io.getpat.pat" version="@VERSION@" onConclusion="none">pat-component.pkg</pkg-ref>
+</installer-gui-script>

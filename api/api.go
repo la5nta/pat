@@ -131,11 +131,17 @@ func NewHandler(app *app.App) *Handler {
 	r.HandleFunc("/api/winlink-account/registration", h.winlinkAccountRegistrationHandler).Methods("GET", "POST")
 
 	r.HandleFunc("/ws", h.wsHandler)
+	r.HandleFunc("/license", h.licenseHandler).Methods("GET")
 	r.PathPrefix("/ui").Handler(web.UIHandler(h.Options().MyCall))
 	r.PathPrefix("/dist").Handler(web.DistHandler())
 	r.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) { http.Redirect(w, r, "/ui", http.StatusFound) })
 
 	return h
+}
+
+func (h *Handler) licenseHandler(w http.ResponseWriter, _ *http.Request) {
+	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+	fmt.Fprint(w, h.License())
 }
 
 // sandboxHandler wraps h with a Content-Security-Policy sandbox

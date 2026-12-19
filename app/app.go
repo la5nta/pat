@@ -73,6 +73,7 @@ type Options struct {
 type App struct {
 	options  Options
 	config   cfg.Config
+	license  string
 	OnReload func() error
 
 	mbox     *mailbox.DirHandler
@@ -104,15 +105,17 @@ type rig struct {
 	io.Closer
 }
 
-func New(opts Options) *App {
+func New(opts Options, license string) *App {
 	opts.MailboxPath = filepath.Clean(opts.MailboxPath)
 	opts.FormsPath = filepath.Clean(opts.FormsPath)
 	opts.ConfigPath = filepath.Clean(opts.ConfigPath)
 	opts.LogPath = filepath.Clean(opts.LogPath)
 	opts.EventLogPath = filepath.Clean(opts.EventLogPath)
 
-	return &App{options: opts, websocketHub: noopWSSocket{}}
+	return &App{options: opts, license: license, websocketHub: noopWSSocket{}}
 }
+
+func (a *App) License() string { return a.license }
 
 func (a *App) Mailbox() *mailbox.DirHandler { return a.mbox }
 

@@ -15,13 +15,20 @@ import (
 
 func VersionHandle(ctx context.Context, app *app.App, args []string) {
 	var (
-		check   bool
-		verbose bool
+		check       bool
+		verbose     bool
+		showLicense bool
 	)
 	set := pflag.NewFlagSet("version", pflag.ExitOnError)
 	set.BoolVarP(&check, "check", "c", false, "Check if new version is available")
 	set.BoolVarP(&verbose, "verbose", "v", false, "Show detailed build information")
+	set.BoolVarP(&showLicense, "license", "l", false, "Show the software license")
 	set.Parse(args)
+
+	if showLicense {
+		fmt.Print(app.License())
+		return
+	}
 
 	fmt.Printf("%s %s\n", buildinfo.AppName, buildinfo.VersionString())
 	if verbose {

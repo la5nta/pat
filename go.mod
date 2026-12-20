@@ -15,7 +15,7 @@ require (
 	github.com/harenber/ptc-go/v2 v2.2.4
 	github.com/hashicorp/go-version v1.9.0
 	github.com/kelseyhightower/envconfig v1.4.0
-	github.com/la5nta/wl2k-go v1.0.2
+	github.com/la5nta/wl2k-go v1.0.3
 	github.com/microcosm-cc/bluemonday v1.0.27
 	github.com/n8jja/Pat-Vara v1.2.0
 	github.com/pd0mz/go-maidenhead v1.0.0
@@ -36,10 +36,11 @@ require (
 	github.com/howeyc/crc16 v0.0.0-20171223171357-2b2a61e366a6 // indirect
 	github.com/mattn/go-runewidth v0.0.31 // indirect
 	github.com/paulrosania/go-charset v0.0.0-20190326053356-55c9d7a5834c // indirect
+	go.bug.st/serial v1.8.0 // indirect
 	go.uber.org/multierr v1.11.0 // indirect
 	golang.org/x/mod v0.41.0 // indirect
 	golang.org/x/net v0.62.0 // indirect
-	golang.org/x/sys v0.49.0 // indirect
+	golang.org/x/sys v0.51.0 // indirect
 	golang.org/x/telemetry v0.0.0-20260908163034-4bcc4b2ee518 // indirect
 	golang.org/x/tools v0.50.0 // indirect
 	golang.org/x/vuln v1.8.0 // indirect

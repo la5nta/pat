@@ -5,7 +5,7 @@
 // sites; those are summarised separately so the map does not collapse them
 // into one marker. The map badge and the popover both need the same summary:
 // the modes a site offers, the best predicted link quality per band, and which
-// channel to pick for the transport the user is currently set up for.
+// channel to offer for quick connect.
 
 /** URL scheme of a connect URI, e.g. "ardop" for "ardop:///LA5NTA?freq=..." */
 export function channelScheme(url) {
@@ -113,68 +113,53 @@ export function bandSummary(gateway) {
     });
 }
 
-/**
- * The single connect URI scheme used by an RMS list, or null when the list is
- * empty or mixes schemes. A mode filter can collapse a result set to one
- * transport even when the selected transport differs from it.
- */
-export function singleChannelScheme(list) {
-  let scheme = null;
-  for (const rms of list) {
-    const current = channelScheme(rms.url);
-    if (current == null) {
-      continue;
-    }
-    if (scheme == null) {
-      scheme = current;
-    } else if (current !== scheme) {
-      return null;
-    }
-  }
-  return scheme;
-}
-
-/** The mode family of a channel (bandwidth and qualifiers ignored). */
-function modeFamily(modes) {
-  return modes ? modes.split(' ')[0].toLowerCase() : null;
-}
+// Predicted link quality is approximate, so channels within this many
+// percentage points of the best count as near-ties and let the selected
+// transport break the tie.
+const QUALITY_TIE_TOLERANCE = 10;
 
 /**
- * Map each connect URI scheme to the mode families advertised under it in the
- * list. Several experimental services share an underlying transport (Data2G,
- * Aether HF and friends all use varahf), so a scheme alone does not always
- * identify what the user wants.
+ * The channel to offer for a gateway: the best predicted link quality, but
+ * preferring the selected transport when its channel is within
+ * QUALITY_TIE_TOLERANCE of the best. Ties fall back to the selected transport,
+ * then lowest frequency. All channels of a gateway share its position, so
+ * distance does not help to rank them.
+ *
+ * Returns null when no channel has a connect URL.
  */
-export function schemeModeFamilies(list) {
-  const families = new Map();
-  for (const rms of list) {
-    const scheme = channelScheme(rms.url);
-    const family = modeFamily(rms.modes);
-    if (scheme == null || family == null) {
-      continue;
-    }
-    if (!families.has(scheme)) {
-      families.set(scheme, new Set());
-    }
-    families.get(scheme).add(family);
-  }
-  return families;
-}
-
-/**
- * The channel to offer for a transport: the best predicted link quality among
- * the channels using that scheme, then lowest frequency. All channels of a
- * gateway share its position, so distance does not help to rank them.
- */
-export function bestChannelFor(gateway, scheme) {
-  if (!scheme) {
+export function chooseChannel(gateway, preferredScheme) {
+  const candidates = gateway.channels.filter((channel) => channelScheme(channel.url) != null);
+  if (!candidates.length) {
     return null;
   }
-  const matching = gateway.channels.filter((channel) => channelScheme(channel.url) === scheme);
-  if (!matching.length) {
-    return null;
-  }
-  matching.sort((a, b) => {
+
+  let bestQuality = null;
+  candidates.forEach((channel) => {
+    const quality = linkQuality(channel);
+    if (quality != null && (bestQuality == null || quality > bestQuality)) {
+      bestQuality = quality;
+    }
+  });
+
+  const matchesPreferred = (channel) =>
+    preferredScheme != null && channelScheme(channel.url) === preferredScheme;
+  const isPreferred = (channel) => {
+    if (!matchesPreferred(channel)) {
+      return false;
+    }
+    if (bestQuality == null) {
+      return true;
+    }
+    const quality = linkQuality(channel);
+    return quality != null && bestQuality - quality <= QUALITY_TIE_TOLERANCE;
+  };
+
+  return candidates.slice().sort((a, b) => {
+    const preferredA = isPreferred(a);
+    const preferredB = isPreferred(b);
+    if (preferredA !== preferredB) {
+      return preferredA ? -1 : 1;
+    }
     const qa = linkQuality(a);
     const qb = linkQuality(b);
     if (qa !== qb) {
@@ -182,7 +167,11 @@ export function bestChannelFor(gateway, scheme) {
       if (qb == null) return -1;
       return qb - qa;
     }
+    const matchA = matchesPreferred(a);
+    const matchB = matchesPreferred(b);
+    if (matchA !== matchB) {
+      return matchA ? -1 : 1;
+    }
     return frequency(a) - frequency(b);
-  });
-  return matching[0];
+  })[0];
 }

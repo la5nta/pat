@@ -495,10 +495,7 @@ class MapView {
 
   popupActions(gateway) {
     const action = $('<div class="rms-map-popup-action">');
-    const channel =
-      gateway.channels.length === 1
-        ? gateway.channels[0]
-        : this.useChannelFor && this.useChannelFor(gateway);
+    const channel = this.useChannelFor && this.useChannelFor(gateway);
 
     if (channel && channel.url) {
       action.append(

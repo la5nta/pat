@@ -2,13 +2,7 @@ import $ from 'jquery';
 import { PredictionPopover } from './prediction-popover';
 import { PredictionModal } from './prediction-modal';
 import { MapView } from './map-view';
-import {
-  bestChannelFor,
-  channelScheme,
-  schemeModeFamilies,
-  singleChannelScheme,
-  transportScheme,
-} from './gateways';
+import { chooseChannel, transportScheme } from './gateways';
 
 class RmslistView {
   constructor() {
@@ -22,9 +16,6 @@ class RmslistView {
     this.hideLinkQuality = true;
     this.onRowClick = null;
     this.viewMode = 'list';
-    this.singleScheme = null;
-    this.modeFilter = '';
-    this.modeFamilies = new Map();
   }
 
   init() {
@@ -52,8 +43,7 @@ class RmslistView {
 
     this.mapView.onSelect = (channels) => this.onGatewaySelect(channels);
     this.mapView.onUseChannel = (channel) => this.onChannelUse(channel);
-    this.mapView.useChannelFor = (gateway) =>
-      bestChannelFor(gateway, this.offerSchemeFor(gateway));
+    this.mapView.useChannelFor = (gateway) => chooseChannel(gateway, this.currentScheme());
     if (!this.mapView.init(this.$els.container)) {
       this.$els.showMapButton.hide();
     }
@@ -105,36 +95,6 @@ class RmslistView {
 
   currentScheme() {
     return transportScheme(this.$els.transport.val());
-  }
-
-  /**
-   * The scheme to offer a channel for, or null when nothing can be offered
-   * confidently.
-   *
-   * A specific mode filter already says which mode family the user wants, so
-   * the transport match is enough. With "(any mode)" several experimental
-   * services can share one transport, so the offer only stands when the
-   * selected scheme maps to a single mode family in the current result set.
-   */
-  offerSchemeFor(gateway) {
-    for (const scheme of [this.currentScheme(), this.singleScheme]) {
-      if (!scheme || !this.hasScheme(gateway, scheme)) {
-        continue;
-      }
-      if (this.modeFilter || this.familyCount(scheme) === 1) {
-        return scheme;
-      }
-    }
-    return null;
-  }
-
-  hasScheme(gateway, scheme) {
-    return gateway.channels.some((channel) => channelScheme(channel.url) === scheme);
-  }
-
-  familyCount(scheme) {
-    const families = this.modeFamilies.get(scheme);
-    return families ? families.size : 0;
   }
 
   isExpanded() {
@@ -260,9 +220,6 @@ class RmslistView {
     this.filteredData = this.rmslistData.filter(rms =>
       rms.callsign.toLowerCase().startsWith(filterText)
     );
-    this.singleScheme = singleChannelScheme(this.filteredData);
-    this.modeFilter = this.$els.modeSearch.val();
-    this.modeFamilies = schemeModeFamilies(this.filteredData);
     this.itemsShown = Math.min(this.itemsPerLoad, this.filteredData.length);
     this.hideLinkQuality = this.filteredData.every(rms => rms.prediction == null);
 

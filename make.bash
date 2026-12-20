@@ -30,6 +30,9 @@ function pre_release {
 	embed
 	go tool govulncheck ./...
 }
+function build_pkg {
+	bash osx/make.bash
+}
 
 [[ "$1" == "libax25" ]] && { install_libax25; exit $?; }
 [[ "$1" == "web" ]] && { build_web; exit $?; }
@@ -74,11 +77,12 @@ echo "Building Pat v$VERSION..."
 go build -tags "$TAGS"
 
 # Build macOS pkg
-if [[ "$OS" == "darwin"* ]] && command -v packagesbuild >/dev/null 2>&1; then
-	ARCH=$(go env GOARCH)
-	echo "Generating macOS installer package..."
-	packagesbuild osx/pat.pkgproj
-	mv 'Pat :: A Modern Winlink Client.pkg' "pat_${VERSION}_darwin_${ARCH}_unsigned.pkg"
+if [[ "$OS" == "darwin"* ]]; then
+	if command -v pkgbuild >/dev/null 2>&1 && command -v productbuild >/dev/null 2>&1; then
+		build_pkg
+	else
+		echo "WARNING: pkgbuild/productbuild not available; skipping macOS installer package."
+	fi
 fi
 
 echo -e "Enjoy!"

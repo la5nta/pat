@@ -7,6 +7,7 @@ package main
 
 import (
 	"context"
+	_ "embed"
 	"fmt"
 	"log"
 	"os"
@@ -21,6 +22,9 @@ import (
 
 	"github.com/spf13/pflag"
 )
+
+//go:embed LICENSE
+var licenseText string
 
 func init() {
 	pflag.Usage = func() {
@@ -72,7 +76,7 @@ func runApp(opts app.Options, cmd app.Command, args []string, sig <-chan os.Sign
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
-	a := app.New(opts)
+	a := app.New(opts, licenseText)
 	defer a.Close()
 
 	// Graceful shutdown/reload handling.

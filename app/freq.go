@@ -65,6 +65,17 @@ func (f Frequency) MarshalJSON() ([]byte, error) {
 func (f Frequency) KHz() float64 { return float64(f) / 1e3 }
 func (f Frequency) MHz() float64 { return float64(f) / 1e6 }
 
+// Band returns the name of the band containing f (e.g. "20m"), or an empty
+// string when f falls outside every known band.
+func (f Frequency) Band() string {
+	for name, band := range bands {
+		if (band.lower != 0 || band.upper != 0) && band.Contains(f) {
+			return name
+		}
+	}
+	return ""
+}
+
 func (f Frequency) Dial(mode string) Frequency {
 	mode = strings.ToLower(mode)
 

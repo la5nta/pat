@@ -21,7 +21,6 @@ import (
 	"github.com/la5nta/pat/app"
 	"github.com/la5nta/pat/cfg"
 	"github.com/la5nta/pat/internal/buildinfo"
-	"github.com/la5nta/pat/internal/gpsd"
 	"github.com/la5nta/pat/internal/patapi"
 	"github.com/la5nta/pat/web"
 
@@ -107,7 +106,7 @@ func NewHandler(app *app.App) *Handler {
 
 	r.HandleFunc("/api/posreport", h.postPositionHandler).Methods("POST")
 	r.HandleFunc("/api/status", h.statusHandler).Methods("GET")
-	r.HandleFunc("/api/current_gps_position", h.positionHandler).Methods("GET")
+	r.HandleFunc("/api/position", h.positionHandler).Methods("GET")
 	r.HandleFunc("/api/coords_to_locator", h.coordsToLocatorHandler).Methods("POST")
 	r.HandleFunc("/api/qsy", h.qsyHandler).Methods("POST")
 	r.HandleFunc("/api/rmslist", h.rmslistHandler).Methods("GET")
@@ -132,11 +131,17 @@ func NewHandler(app *app.App) *Handler {
 	r.HandleFunc("/api/winlink-account/registration", h.winlinkAccountRegistrationHandler).Methods("GET", "POST")
 
 	r.HandleFunc("/ws", h.wsHandler)
+	r.HandleFunc("/license", h.licenseHandler).Methods("GET")
 	r.PathPrefix("/ui").Handler(web.UIHandler(h.Options().MyCall))
 	r.PathPrefix("/dist").Handler(web.DistHandler())
 	r.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) { http.Redirect(w, r, "/ui", http.StatusFound) })
 
 	return h
+}
+
+func (h *Handler) licenseHandler(w http.ResponseWriter, _ *http.Request) {
+	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+	fmt.Fprint(w, h.License())
 }
 
 // sandboxHandler wraps h with a Content-Security-Policy sandbox
@@ -357,39 +362,6 @@ func (h Handler) qsyHandler(w http.ResponseWriter, req *http.Request) {
 		}
 		_ = json.NewEncoder(w).Encode(payload)
 	}
-}
-
-func (h Handler) positionHandler(w http.ResponseWriter, req *http.Request) {
-	// Throw error if GPSd http endpoint is not enabled
-	if !h.Config().GPSd.EnableHTTP || h.Config().GPSd.Addr == "" {
-		http.Error(w, "GPSd not enabled or address not set in config file", http.StatusInternalServerError)
-		return
-	}
-
-	host, _, _ := net.SplitHostPort(req.RemoteAddr)
-	log.Printf("Location data from GPSd served to %s", host)
-
-	conn, err := gpsd.Dial(h.Config().GPSd.Addr)
-	if err != nil {
-		// do not pass error message to response as GPSd address might be leaked
-		http.Error(w, "GPSd Dial failed", http.StatusInternalServerError)
-		return
-	}
-	defer conn.Close()
-
-	conn.Watch(true)
-
-	pos, err := conn.NextPosTimeout(5 * time.Second)
-	if err != nil {
-		http.Error(w, "GPSd get next position failed: "+err.Error(), http.StatusInternalServerError)
-		return
-	}
-
-	if h.Config().GPSd.UseServerTime {
-		pos.Time = time.Now()
-	}
-
-	_ = json.NewEncoder(w).Encode(pos)
 }
 
 func (h Handler) DisconnectHandler(w http.ResponseWriter, req *http.Request) {

@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="744.09448819" height="1052.3622047" viewBox="0 0 744.09448819 1052.3622047">
+  <title>Pat</title>
+  <defs>
+    <linearGradient id="mountain-gradient">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="1" />
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0" />
+    </linearGradient>
+    <linearGradient id="mountain-fill" xlink:href="#mountain-gradient"
+      x1="353.55338" y1="353.09317" x2="356.58386" y2="628.59387"
+      gradientUnits="userSpaceOnUse"
+      gradientTransform="matrix(0.99840764,0,0,0.96560539,0.104554,-44.136712)" />
+    <filter id="background-blur" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="3.1721591" />
+    </filter>
+    <filter id="ridge-blur" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="1.0214628" />
+    </filter>
+    <filter id="mast-blur" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="0.26890322" />
+    </filter>
+  </defs>
+  <rect id="background" x="65.714287" y="212.38248" width="634.28571" height="634.57794" rx="200" ry="200"
+    style="fill:#090700;fill-opacity:0.70588237;stroke:none;filter:url(#background-blur)" />
+  <path id="mountain"
+    style="fill:url(#mountain-fill);fill-opacity:1;stroke:none"
+    d="M 699.02556,541.87463 529.59018,357.46355 428.73576,513.50369 352.08641,457.29157 195.76209,509.63491 66.668459,513.5511 64.649762,789.84418 697.00525,799.55166 z" />
+  <path id="ridge"
+    style="fill:none;stroke:#000000;stroke-width:2.5;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:4;stroke-opacity:1;stroke-dasharray:none;filter:url(#ridge-blur)"
+    d="m 65.618592,512.27879 131.237188,-3.49966 153.98496,-51.61996 78.74231,55.99454 100.61517,-155.7348 167.9836,184.60698" />
+  <path id="mast"
+    style="fill:none;stroke:#ffffff;stroke-width:1.462;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:4;stroke-opacity:1;stroke-dasharray:none;filter:url(#mast-blur)"
+    d="m 530.19822,357.41891 0,-107.56129" />
+  <path id="wordmark" style="fill:#ffffff;fill-opacity:1;stroke:none" d="M285.43 598.70L267.57 598.70L267.57 638.14L285.43 638.14Q295.34 638.14 300.75 633.01Q306.17 627.88 306.17 618.38Q306.17 608.96 300.75 603.83Q295.34 598.70 285.43 598.70M253.36 692L253.36 587.02L285.43 587.02Q303.07 587.02 312.11 595Q321.14 602.98 321.14 618.38Q321.14 633.92 312.11 641.87Q303.07 649.81 285.43 649.81L267.57 649.81L267.57 692L253.36 692M415.29 652.41L402.43 652.41Q386.75 652.41 380.70 656Q374.65 659.59 374.65 668.23Q374.65 675.13 379.19 679.17Q383.72 683.21 391.53 683.21Q402.29 683.21 408.79 675.58Q415.29 667.95 415.29 655.30L415.29 652.41M428.23 647.07L428.23 692L415.29 692L415.29 680.05Q410.86 687.22 404.25 690.63Q397.64 694.04 388.08 694.04Q375.99 694.04 368.85 687.25Q361.71 680.47 361.71 669.08Q361.71 655.79 370.61 649.04Q379.50 642.29 397.15 642.29L415.29 642.29L415.29 641.02Q415.29 632.09 409.42 627.21Q403.55 622.32 392.93 622.32Q386.18 622.32 379.79 623.94Q373.39 625.55 367.48 628.79L367.48 616.84Q374.58 614.09 381.26 612.72Q387.94 611.35 394.27 611.35Q411.36 611.35 419.79 620.21Q428.23 629.07 428.23 647.07M481.67 590.89L494.68 590.89L494.68 613.25L521.32 613.25L521.32 623.30L494.68 623.30L494.68 666.05Q494.68 675.69 497.31 678.43Q499.95 681.17 508.04 681.17L521.32 681.17L521.32 692L508.04 692Q493.06 692 487.36 686.41Q481.67 680.82 481.67 666.05L481.67 623.30L472.18 623.30L472.18 613.25L481.67 613.25" />
+</svg>

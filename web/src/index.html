@@ -11,6 +11,7 @@
   <title>{{.AppName}} - Mailbox</title>
   <link rel="icon" type="image/png" href="dist/static/pat_logo.png">
   <link href="dist/css/style.css" rel="stylesheet" />
+  <link href="dist/static/vendor/maplibre-gl.css" rel="stylesheet" />
 </head>
 
 <body>
@@ -233,10 +234,15 @@
             </span>
           </div>
           <div class="modal-footer">
-            <button type="button" class="btn btn-default btn-sm pull-left" data-toggle="collapse"
-              data-target="#rmslist-container">
-              Show RMS list
-            </button>
+            <div class="btn-group pull-left">
+              <button type="button" class="btn btn-default btn-sm" id="showRmsListButton">
+                Show RMS list
+              </button>
+              <button type="button" class="btn btn-default btn-sm" id="showMapButton" title="Map view"
+                aria-label="Map view" aria-pressed="false">
+                <span class="pat-map-icon"></span>
+              </button>
+            </div>
             <button type="button" class="btn btn-default" data-dismiss="modal">Cancel</button>
             <button type="button" class="btn btn-primary" id="connect_btn">Connect</button>
           </div>
@@ -293,7 +299,7 @@
                 </button>
               </div>
             </div>
-            <div class="table-responsive rms-table-container">
+            <div class="table-responsive rms-table-container" id="rmslist-table-wrap">
               <table id="rmslist" class="table table-hover table-condensed">
                 <thead>
                   <tr>
@@ -317,6 +323,9 @@
                 <span class="glyphicon glyphicon-refresh icon-spin text-muted"
                   style="font-size: 24px; margin: 12px 0;"></span>
               </div>
+            </div>
+            <div id="rmslist-map-wrap" style="display: none;">
+              <div id="rmslist-map" class="pat-map"></div>
             </div>
           </div>
         </div>
@@ -347,6 +356,9 @@
                 <label for="comment">Comment</label>
                 <input type="text" id="pos_comment" name="comment" class="form-control" placeholder="" />
               </div>
+            </div>
+            <div id="posMapWrap">
+              <div id="posMap" class="pat-map"></div>
             </div>
             <input type="hidden" id="pos_ts" />
             <p id="pos_status"></p>
@@ -404,6 +416,16 @@
           <div class="modal-body" id="posView">
             <p id="version">{{.AppName}} {{.Version}}</p>
             <img src="dist/static/pat_logo.png" width="35%" class="center-block" />
+            <p class="text-muted small">
+              Copyright &copy; 2014&ndash;2026 Martin Hebnes Pedersen (LA5NTA)<br />
+              <a href="/license" target="_blank" rel="noopener">MIT License</a>
+              &middot;
+              <a href="dist/static/LICENSES.md" target="_blank" rel="noopener">Third-party licenses</a>
+              &middot;
+              <a href="dist/static/fonts/OFL.txt" target="_blank" rel="noopener">Font license</a>
+              &middot;
+              <a href="dist/static/vendor/maplibre-gl.LICENSE.txt" target="_blank" rel="noopener">MapLibre license</a>
+            </p>
           </div>
           <div class="modal-footer">
             <button type="button" class="btn btn-default" data-dismiss="modal">Ok</button>
@@ -599,6 +621,7 @@
     </div>
   </div>
 
+  <script src="dist/static/vendor/maplibre-gl.js"></script>
   <script src="dist/js/app.js"></script>
 </body>
 

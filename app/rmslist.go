@@ -49,6 +49,9 @@ type Prediction struct {
 type RMS struct {
 	Callsign   string      `json:"callsign"`
 	Gridsquare string      `json:"gridsquare"`
+	Lat        JSONFloat64 `json:"lat"`
+	Lon        JSONFloat64 `json:"lon"`
+	Band       string      `json:"band"`
 	Distance   JSONFloat64 `json:"distance"`
 	Azimuth    JSONFloat64 `json:"azimuth"`
 	Modes      string      `json:"modes"`
@@ -105,9 +108,30 @@ func (r ByDist) Less(i, j int) bool {
 }
 
 func (a *App) ReadRMSList(ctx context.Context, forceDownload bool, filterFn func(rms RMS) (keep bool)) ([]RMS, error) {
-	me, err := a.config.Locator.Point()
-	if err != nil {
+	hasLocator := a.config.Locator.Valid()
+	me, _ := a.config.Locator.Point()
+	if !hasLocator {
 		log.Print("Missing or Invalid Locator, will not compute distance and Azimuth")
+	}
+
+	// setPosition resolves the channel's Maidenhead gridsquare into coordinates
+	// and, when the operator has a locator, distance and azimuth. An unusable
+	// gridsquare leaves the position as NaN, which JSONFloat64 marshals as null.
+	setPosition := func(rms *RMS, gridsquare string) {
+		locator := cfg.MaidenheadLocator(gridsquare)
+		if !locator.Valid() {
+			return
+		}
+		point, err := locator.Point()
+		if err != nil {
+			return
+		}
+		rms.Lat = JSONFloat64(point.Latitude)
+		rms.Lon = JSONFloat64(point.Longitude)
+		if hasLocator {
+			rms.Distance = JSONFloat64(me.Distance(point))
+			rms.Azimuth = JSONFloat64(me.Bearing(point))
+		}
 	}
 
 	fileName := "rmslist"
@@ -140,6 +164,9 @@ func (a *App) ReadRMSList(ctx context.Context, forceDownload bool, filterFn func
 			r := RMS{
 				Callsign:   gw.Callsign,
 				Gridsquare: channel.Gridsquare,
+				Lat:        JSONFloat64(math.NaN()),
+				Lon:        JSONFloat64(math.NaN()),
+				Band:       Frequency(channel.Frequency).Band(),
 				Modes:      modes,
 				Freq:       Frequency(channel.Frequency),
 				Dial:       dialFrequency(channel),
@@ -147,11 +174,7 @@ func (a *App) ReadRMSList(ctx context.Context, forceDownload bool, filterFn func
 			if chURL := toURL(channel, gw.Callsign); chURL != nil {
 				r.URL = &JSONURL{*chURL}
 			}
-			hasLocator := me != cfg.MaidenheadPoint{}
-			if them, err := cfg.MaidenheadLocator(channel.Gridsquare).Point(); err == nil && hasLocator {
-				r.Distance = JSONFloat64(me.Distance(them))
-				r.Azimuth = JSONFloat64(me.Bearing(them))
-			}
+			setPosition(&r, channel.Gridsquare)
 			if keep := filterFn(r); !keep {
 				continue
 			}

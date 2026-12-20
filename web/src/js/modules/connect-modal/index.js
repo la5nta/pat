@@ -39,9 +39,9 @@ class ConnectModal {
     });
     $('#bandwidthInput').change((e) => this.onConnectBandwidthChange(e));
     $('#radioOnlyInput').change(() => this.onConnectInputChange());
-    $('#addrInput').change(() => this.onConnectInputChange());
-    $('#targetInput').change(() => this.onConnectInputChange());
-    $('#connectRequestsInput').change(() => this.onConnectInputChange());
+    $('#addrInput').on('input', () => this.onConnectInputChange());
+    $('#targetInput').on('input', () => this.onConnectInputChange());
+    $('#connectRequestsInput').on('input', () => this.onConnectInputChange());
     $('#connectURLInput').change((e) => {
       this.setConnectValues($(e.target).val())
     });
@@ -66,9 +66,9 @@ class ConnectModal {
     $('#transportSelect').change((e) => {
       // Clear existing options
       $('#bandwidthInput').val('').change();
-      $('#addrInput').val('').change();
+      $('#addrInput').val('');
       $('#freqInput').val('').change();
-      $('#connectRequestsInput').val('').change();
+      $('#connectRequestsInput').val('');
       this.setConnectURL('');
 
       // Refresh views
@@ -231,8 +231,12 @@ class ConnectModal {
     this.onConnectInputChange();
   }
 
-  onConnectInputChange() {
+  syncConnectURL() {
     this.setConnectURL(this.buildConnectURL());
+  }
+
+  onConnectInputChange() {
+    this.syncConnectURL();
 
     // Clear alias selection when user modifies inputs (unless we want to preserve it)
     if (!this.preserveAliasSelection) {
@@ -583,6 +587,9 @@ class ConnectModal {
   }
 
   connect(evt) {
+    // Rebuild the URL from the current form values before connecting, so
+    // pending edits that have not yet fired a change event are included.
+    this.syncConnectURL();
     const url = this.getConnectURL();
     localStorage.setItem(`pat_connect_url_${this.mycall}`, url);
     $('#connectModal').modal('hide');

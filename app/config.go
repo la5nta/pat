@@ -95,6 +95,11 @@ func LoadConfig(cfgPath string, fallback cfg.Config) (config cfg.Config, err err
 		config.AX25Linux.Port = v
 	}
 
+	// Ensure AX25KISS has default values
+	if config.AX25KISS.IsZero() {
+		config.AX25KISS = cfg.DefaultConfig.AX25KISS
+	}
+
 	// Ensure Pactor has a default value
 	if config.Pactor == (cfg.PactorConfig{}) {
 		config.Pactor = cfg.DefaultConfig.Pactor

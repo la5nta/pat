@@ -113,7 +113,7 @@ func printInteractiveUsage() {
 
 	transports := []string{
 		app.MethodArdop,
-		app.MethodAX25, app.MethodAX25AGWPE, app.MethodAX25Linux, app.MethodAX25SerialTNC,
+		app.MethodAX25, app.MethodAX25AGWPE, app.MethodAX25Linux, app.MethodAX25SerialTNC, app.MethodAX25KISS,
 		app.MethodPactor,
 		app.MethodTelnet,
 		app.MethodVaraHF,

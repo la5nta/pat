@@ -27,6 +27,7 @@ import (
 	"github.com/la5nta/wl2k-go/transport/ardop"
 	"github.com/la5nta/wl2k-go/transport/ax25"
 	"github.com/la5nta/wl2k-go/transport/ax25/agwpe"
+	ax25kiss "github.com/la5nta/wl2k-go/transport/ax25/kiss"
 	"github.com/la5nta/wl2k-go/transport/telnet"
 	"github.com/n8jja/Pat-Vara/vara"
 )
@@ -259,6 +260,7 @@ func (a *App) newModemHub() *ModemHub {
 		MethodVaraFM:        a.openVARAFM,
 		MethodRatchet:       a.openRatchet,
 		MethodAX25AGWPE:     a.openAGWPE,
+		MethodAX25KISS:      a.openAX25KISS,
 		MethodPactorSerial:  a.openPactor,
 		MethodPactorPTB:     a.openPTB,
 		MethodTelnet:        statelessOpener(telnet.DefaultDialer, a.listenTelnet),
@@ -508,6 +510,40 @@ func (a *App) openAGWPE() (Modem, error) {
 	return port, nil
 }
 
+func (a *App) openAX25KISS() (Modem, error) {
+	conf := a.config.AX25KISS
+	// The transport logs only when asked: for the frame monitor and
+	// with PAT_DEBUG, like the other transports.
+	var logger *log.Logger
+	if conf.Monitor || debug.Enabled() {
+		logger = log.Default()
+	}
+	tnc, err := ax25kiss.Open(ax25kiss.Config{
+		Device:        conf.Device,
+		Baud:          conf.Baud,
+		Init:          conf.Init,
+		SCSPacketBaud: conf.SCSPacketBaud,
+		SCSPacketPort: conf.SCSPacketPort,
+		Port:          conf.Port,
+		RadioBaud:     conf.RadioBaud,
+		TXDelay:       conf.TXDelay,
+		Persistence:   conf.Persistence,
+		SlotTime:      conf.SlotTime,
+		TXTail:        conf.TXTail,
+		FullDuplex:    conf.FullDuplex,
+		MaxFrame:      conf.MaxFrame,
+		Params:        conf.Params,
+		Monitor:       conf.Monitor,
+		Debug:         debug.Enabled(),
+		Logger:        logger,
+	}, a.options.MyCall)
+	if err != nil {
+		return nil, fmt.Errorf("KISS TNC initialization failed: %w", err)
+	}
+	log.Printf("KISS TNC on %s initialized", conf.Device)
+	return tnc, nil
+}
+
 // defaultPactorMethod resolves the generic pactor:// scheme to a implementation specific scheme.
 func (a *App) defaultPactorMethod() string {
 	switch a.config.Pactor.Engine {
@@ -529,6 +565,8 @@ func (a *App) defaultAX25Method() string {
 		return MethodAX25SerialTNC
 	case cfg.AX25EngineLinux:
 		return MethodAX25Linux
+	case cfg.AX25EngineKISS:
+		return MethodAX25KISS
 	default:
 		panic(fmt.Sprintf("invalid ax25 engine: %s", a.config.AX25.Engine))
 	}

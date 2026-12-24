@@ -98,6 +98,7 @@ type Config struct {
 
 	AX25      AX25Config      `json:"ax25"`       // See AX25Config.
 	AX25Linux AX25LinuxConfig `json:"ax25_linux"` // See AX25LinuxConfig.
+	AX25KISS  AX25KISSConfig  `json:"ax25_kiss"`  // See AX25KISSConfig.
 	AGWPE     AGWPEConfig     `json:"agwpe"`      // See AGWPEConfig.
 	SerialTNC SerialTNCConfig `json:"serial-tnc"` // See SerialTNCConfig.
 	Ardop     ArdopConfig     `json:"ardop"`      // See ArdopConfig.
@@ -341,6 +342,50 @@ type AGWPEConfig struct {
 	RadioPort int `json:"radio_port"`
 }
 
+type AX25KISSConfig struct {
+	// The KISS TNC device: a serial port (e.g. /dev/ttyUSB0) or
+	// "tcp:host:port" (Direwolf, soundmodem, a KISS-over-TCP bridge).
+	Device string `json:"device"`
+
+	// Baud is the serial speed of the device (e.g. 115200); 0 defaults to 9600.
+	Baud int `json:"baud"`
+
+	// Init switches the TNC into KISS mode when the device is opened:
+	// "" for a TNC that is in KISS mode already, "scs" for SCS PTC and
+	// P4dragon modems.
+	Init string `json:"init"`
+
+	// SCSPacketBaud sets the packet radio speed of an SCS modem before KISS
+	// mode starts (300, 1200, 9600, ...); 0 leaves it as it is.
+	SCSPacketBaud int `json:"scs_packet_baud"`
+
+	// Port is the KISS port of the TNC (0-15).
+	Port uint8 `json:"port"`
+
+	// RadioBaud is the speed on the air (1200, 9600, ...); 0 lets the
+	// AX.25 stack learn it.
+	RadioBaud int `json:"radio_baud"`
+
+	// Channel access parameters sent to the TNC: TXDelay, SlotTime and
+	// TXTail in 10 ms units, Persistence 0-255. 0 keeps the default.
+	TXDelay     int  `json:"txdelay"`
+	Persistence int  `json:"persist"`
+	SlotTime    int  `json:"slottime"`
+	TXTail      int  `json:"txtail"`
+	FullDuplex  bool `json:"full_duplex"`
+
+	// MaxFrame is the number of I frames per burst (the AX.25 window);
+	// 0 keeps the default.
+	MaxFrame int `json:"maxframe"`
+
+	// Params are additional AX.25 parameters in the notation of
+	// TheFirmware ("N 10;@T2 10"), overriding the defaults.
+	Params string `json:"params"`
+
+	// Monitor logs every frame sent and received.
+	Monitor bool `json:"monitor"`
+}
+
 type AX25Config struct {
 	// The AX.25 engine to be used.
 	//
@@ -348,6 +393,7 @@ type AX25Config struct {
 	//   - linux
 	//   - agwpe
 	//   - serial-tnc
+	//   - kiss
 	Engine AX25Engine `json:"engine"`
 
 	// (optional) Reference name to the Hamlib rig for frequency control.
@@ -430,6 +476,12 @@ var DefaultConfig = Config{
 	AGWPE: AGWPEConfig{
 		Addr:      "localhost:8000",
 		RadioPort: 0,
+	},
+	AX25KISS: AX25KISSConfig{
+		Device:    "/dev/ttyUSB0",
+		Baud:      9600,
+		RadioBaud: 1200,
+		MaxFrame:  4,
 	},
 	Ardop: ArdopConfig{
 		Addr:            "localhost:8515",

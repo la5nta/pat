@@ -480,6 +480,7 @@
                                   <option value="linux">Linux</option>
                                   <option value="agwpe">AGWPE</option>
                                   <option value="serial-tnc">Serial TNC</option>
+                                  <option value="kiss">KISS</option>
                                 </select>
                               </div>
                               <div class="form-group">
@@ -489,7 +490,8 @@
                                 </select>
                               </div>
                               <small class="form-text text-muted">Linux (kernel AX.25), AGWPE (AGWPE-compatible TNC),
-                                Serial-TNC (direct serial connection)</small>
+                                Serial-TNC (direct serial connection), KISS (KISS TNC with userspace AX.25
+                                stack)</small>
                             </div>
 
                             <div class="panel-group">
@@ -565,6 +567,115 @@
                                       </select>
                                       <small class="form-text text-muted">Packet connection speed (1200 or 9600
                                         baud)</small>
+                                    </div>
+                                  </div>
+                                </div>
+                              </div>
+
+                              <div class="panel panel-default ax25-engine-config" data-engine="kiss">
+                                <div class="panel-heading">
+                                  <h5 class="panel-title">
+                                    <a data-toggle="collapse" href="#ax25KISSConfig">KISS</a>
+                                  </h5>
+                                </div>
+                                <div id="ax25KISSConfig" class="panel-collapse collapse in">
+                                  <div class="panel-body">
+                                    <div class="form-group">
+                                      <label for="ax25_kiss_device">Device</label>
+                                      <input type="text" class="form-control" id="ax25_kiss_device"
+                                        placeholder="/dev/ttyUSB0" name="ax25_kiss_device" value="/dev/ttyUSB0">
+                                      <small class="form-text text-muted">Serial device (e.g. /dev/ttyUSB0) or
+                                        tcp:host:port (Direwolf, soundmodem, KISS-over-TCP bridge)</small>
+                                    </div>
+                                    <div class="form-group">
+                                      <label for="ax25_kiss_baud">Serial Baud Rate</label>
+                                      <input type="number" class="form-control" id="ax25_kiss_baud" value="9600"
+                                        name="ax25_kiss_baud">
+                                      <small class="form-text text-muted">Serial speed of the device (PTC-IIusb:
+                                        115200, P4dragon DR-7800: 829440). 0 defaults to 9600</small>
+                                    </div>
+                                    <div class="form-group">
+                                      <label for="ax25_kiss_init">Init</label>
+                                      <select class="form-control" id="ax25_kiss_init" name="ax25_kiss_init">
+                                        <option value="">TNC is already in KISS mode</option>
+                                        <option value="scs">SCS PTC / P4dragon (switch into KISS mode)</option>
+                                      </select>
+                                    </div>
+                                    <div class="form-group">
+                                      <label for="ax25_kiss_scs_packet_baud">SCS Packet Baud</label>
+                                      <input type="number" class="form-control" id="ax25_kiss_scs_packet_baud"
+                                        value="0" name="ax25_kiss_scs_packet_baud">
+                                      <small class="form-text text-muted">Packet radio speed set before KISS mode
+                                        starts (300, 1200, 9600, ...). 0 leaves it unchanged (SCS modems only)</small>
+                                    </div>
+                                    <div class="form-group">
+                                      <label for="ax25_kiss_scs_packet_port">SCS Packet Port</label>
+                                      <input type="number" class="form-control" id="ax25_kiss_scs_packet_port"
+                                        value="0" name="ax25_kiss_scs_packet_port">
+                                      <small class="form-text text-muted">Packet radio port set before KISS mode
+                                        starts ("PRPort 1", e.g. 1 for Main on the P4dragon DR-7800). 0 leaves it
+                                        unchanged (SCS modems only)</small>
+                                    </div>
+                                    <div class="form-group">
+                                      <label for="ax25_kiss_port">KISS Port</label>
+                                      <input type="number" class="form-control" id="ax25_kiss_port" min="0" max="15"
+                                        value="0" name="ax25_kiss_port">
+                                      <small class="form-text text-muted">KISS port of the TNC (0-15)</small>
+                                    </div>
+                                    <div class="form-group">
+                                      <label for="ax25_kiss_radio_baud">Radio Baud Rate</label>
+                                      <input type="number" class="form-control" id="ax25_kiss_radio_baud" value="1200"
+                                        name="ax25_kiss_radio_baud">
+                                      <small class="form-text text-muted">Speed on the air (1200, 9600, ...); the
+                                        AX.25 timers follow the air time. 0 lets the stack learn it</small>
+                                    </div>
+                                    <div class="form-group">
+                                      <label for="ax25_kiss_txdelay">TX Delay (10 ms units)</label>
+                                      <input type="number" class="form-control" id="ax25_kiss_txdelay" value="0"
+                                        name="ax25_kiss_txdelay">
+                                    </div>
+                                    <div class="form-group">
+                                      <label for="ax25_kiss_persist">Persistence (0-255)</label>
+                                      <input type="number" class="form-control" id="ax25_kiss_persist" min="0"
+                                        max="255" value="0" name="ax25_kiss_persist">
+                                    </div>
+                                    <div class="form-group">
+                                      <label for="ax25_kiss_slottime">Slot Time (10 ms units)</label>
+                                      <input type="number" class="form-control" id="ax25_kiss_slottime" value="0"
+                                        name="ax25_kiss_slottime">
+                                    </div>
+                                    <div class="form-group">
+                                      <label for="ax25_kiss_txtail">TX Tail (10 ms units)</label>
+                                      <input type="number" class="form-control" id="ax25_kiss_txtail" value="0"
+                                        name="ax25_kiss_txtail">
+                                      <small class="form-text text-muted">Channel access parameters sent to the TNC.
+                                        0 keeps the default (250 ms / 63 / 100 ms / 30 ms)</small>
+                                    </div>
+                                    <div class="checkbox">
+                                      <label>
+                                        <input type="checkbox" id="ax25_kiss_full_duplex" name="ax25_kiss_full_duplex">
+                                        Full duplex
+                                      </label>
+                                    </div>
+                                    <div class="form-group">
+                                      <label for="ax25_kiss_maxframe">Max Frame</label>
+                                      <input type="number" class="form-control" id="ax25_kiss_maxframe" min="0"
+                                        max="7" value="4" name="ax25_kiss_maxframe">
+                                      <small class="form-text text-muted">I frames per burst (AX.25 window, 1-7). 0
+                                        keeps the default</small>
+                                    </div>
+                                    <div class="form-group">
+                                      <label for="ax25_kiss_params">AX.25 Parameters</label>
+                                      <input type="text" class="form-control" id="ax25_kiss_params"
+                                        placeholder="N 10;@T2 10" name="ax25_kiss_params">
+                                      <small class="form-text text-muted">Additional parameters in TheFirmware
+                                        notation, separated by ';' (e.g. "N 10;@T2 10"). Overrides the defaults</small>
+                                    </div>
+                                    <div class="checkbox">
+                                      <label>
+                                        <input type="checkbox" id="ax25_kiss_monitor" name="ax25_kiss_monitor">
+                                        Monitor (log every frame sent and received)
+                                      </label>
                                     </div>
                                   </div>
                                 </div>

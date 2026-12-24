@@ -169,6 +169,7 @@ class RmslistView {
       case 'ax25':
       case 'ax25+linux':
       case 'ax25+agwpe':
+      case 'ax25+kiss':
       case 'ax25+serial-tnc':
         this.$els.modeSearch.val('packet');
         break;

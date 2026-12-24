@@ -427,6 +427,21 @@ $(document).ready(function() {
       $('#serial_tnc_baud').val(config['serial-tnc'].serial_baud);
       $('#serial_tnc_type').val(config['serial-tnc'].type);
       $('#serial_tnc_hbaud').val(config['serial-tnc'].hbaud);
+      $('#ax25_kiss_device').val(config.ax25_kiss.device);
+      $('#ax25_kiss_baud').val(config.ax25_kiss.baud);
+      $('#ax25_kiss_init').val(config.ax25_kiss.init);
+      $('#ax25_kiss_scs_packet_baud').val(config.ax25_kiss.scs_packet_baud);
+      $('#ax25_kiss_scs_packet_port').val(config.ax25_kiss.scs_packet_port);
+      $('#ax25_kiss_port').val(config.ax25_kiss.port);
+      $('#ax25_kiss_radio_baud').val(config.ax25_kiss.radio_baud);
+      $('#ax25_kiss_txdelay').val(config.ax25_kiss.txdelay);
+      $('#ax25_kiss_persist').val(config.ax25_kiss.persist);
+      $('#ax25_kiss_slottime').val(config.ax25_kiss.slottime);
+      $('#ax25_kiss_txtail').val(config.ax25_kiss.txtail);
+      $('#ax25_kiss_full_duplex').prop('checked', config.ax25_kiss.full_duplex);
+      $('#ax25_kiss_maxframe').val(config.ax25_kiss.maxframe);
+      $('#ax25_kiss_params').val(config.ax25_kiss.params);
+      $('#ax25_kiss_monitor').prop('checked', config.ax25_kiss.monitor);
       $('#ax25_beacon_interval').val(config.ax25.beacon.every);
       $('#ax25_beacon_message').val(config.ax25.beacon.message);
       $('#ax25_beacon_dest').val(config.ax25.beacon.destination);
@@ -620,6 +635,25 @@ $(document).ready(function() {
       serial_baud: parseInt($('#serial_tnc_baud').val(), 10),
       type: $('#serial_tnc_type').val(),
       hbaud: parseInt($('#serial_tnc_hbaud').val(), 10)
+    };
+    // Merge ax25_kiss config with existing values
+    updatedConfig.ax25_kiss = {
+      ...originalConfig.ax25_kiss,
+      device: $('#ax25_kiss_device').val(),
+      baud: parseInt($('#ax25_kiss_baud').val(), 10) || 0,
+      init: $('#ax25_kiss_init').val(),
+      scs_packet_baud: parseInt($('#ax25_kiss_scs_packet_baud').val(), 10) || 0,
+      scs_packet_port: parseInt($('#ax25_kiss_scs_packet_port').val(), 10) || 0,
+      port: parseInt($('#ax25_kiss_port').val(), 10) || 0,
+      radio_baud: parseInt($('#ax25_kiss_radio_baud').val(), 10) || 0,
+      txdelay: parseInt($('#ax25_kiss_txdelay').val(), 10) || 0,
+      persist: parseInt($('#ax25_kiss_persist').val(), 10) || 0,
+      slottime: parseInt($('#ax25_kiss_slottime').val(), 10) || 0,
+      txtail: parseInt($('#ax25_kiss_txtail').val(), 10) || 0,
+      full_duplex: $('#ax25_kiss_full_duplex').is(':checked'),
+      maxframe: parseInt($('#ax25_kiss_maxframe').val(), 10) || 0,
+      params: $('#ax25_kiss_params').val(),
+      monitor: $('#ax25_kiss_monitor').is(':checked')
     };
     updatedConfig.gpsd = {
       ...originalConfig.gpsd,

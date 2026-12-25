@@ -386,6 +386,8 @@ type AX25KISSConfig struct {
 	Monitor bool `json:"monitor"`
 }
 
+func (c AX25KISSConfig) IsZero() bool { return c == (AX25KISSConfig{}) }
+
 type AX25Config struct {
 	// The AX.25 engine to be used.
 	//

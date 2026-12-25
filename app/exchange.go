@@ -274,6 +274,7 @@ func (a *App) AbortActiveConnection(dirty bool) (ok bool) {
 	ardopTNC, _ := a.modems.Current(MethodArdop).(*ardop.TNC)
 	varaFM, _ := a.modems.Current(MethodVaraFM).(varaModem)
 	varaHF, _ := a.modems.Current(MethodVaraHF).(varaModem)
+	rat, _ := a.modems.Current(MethodRatchet).(ratchetModem)
 	var ptc *pactor.Modem
 	if p, ok := a.modems.Current(MethodPactorSerial).(*pactorModem); ok {
 		ptc = p.modem()
@@ -317,6 +318,14 @@ func (a *App) AbortActiveConnection(dirty bool) (ok bool) {
 				log.Println(err)
 			}
 		}()
+		return true
+	case rat.Modem != nil && !rat.Idle():
+		// The session's Close is the graceful way out, and the cancelled
+		// exchange is already on it. All that is left to ask for is the abort.
+		log.Println("Aborting ratchet...")
+		if err := rat.Abort(); err != nil {
+			log.Println(err)
+		}
 		return true
 	case ptc != nil:
 		log.Println("Disconnecting pactor...")

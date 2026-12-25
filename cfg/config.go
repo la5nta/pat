@@ -106,6 +106,7 @@ type Config struct {
 	Telnet    TelnetConfig    `json:"telnet"`     // See TelnetConfig.
 	VaraHF    VaraConfig      `json:"varahf"`     // See VaraConfig.
 	VaraFM    VaraConfig      `json:"varafm"`     // See VaraConfig.
+	Ratchet   RatchetConfig   `json:"ratchet"`    // See RatchetConfig.
 
 	// See GPSdConfig.
 	GPSd GPSdConfig `json:"gpsd"`
@@ -311,6 +312,18 @@ type PTBConfig struct {
 
 func (p PTBConfig) IsZero() bool { return p == (PTBConfig{}) }
 
+type RatchetConfig struct {
+	// Network address of the Ratchet modem's host interface (e.g. localhost:7300).
+	Addr string `json:"addr"`
+
+	// (optional) Reference name to the Hamlib rig for frequency control.
+	//
+	// The modem keys the transmitter itself, so there is no PTT option here.
+	Rig string `json:"rig"`
+}
+
+func (r RatchetConfig) IsZero() bool { return r == (RatchetConfig{}) }
+
 type TelnetConfig struct {
 	// Network address (and port) to listen for telnet-p2p connections (e.g. :8774).
 	ListenAddr string `json:"listen_addr"`
@@ -453,6 +466,9 @@ var DefaultConfig = Config{
 	},
 	VaraFM: VaraConfig{
 		Addr: "localhost:8300",
+	},
+	Ratchet: RatchetConfig{
+		Addr: "localhost:7300",
 	},
 	GPSd: GPSdConfig{
 		EnableHTTP:    false, // Default to false to help protect privacy of unknowing users (see github.com//issues/146)

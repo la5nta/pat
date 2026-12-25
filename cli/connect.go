@@ -35,6 +35,7 @@ transport:
   ax25+agwpe:      AX.25 (AGWPE/Direwolf)
   ax25+linux:      AX.25 (Linux kernel)
   ax25+serial-tnc: AX.25 (Serial TNC)
+  ax25+kiss:       AX.25 (KISS TNC, using the ax25engine stack)
 
 host:
   Used to address the host interface (TNC/modem), _not_ to be confused with the connection PATH.

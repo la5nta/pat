@@ -16,6 +16,7 @@ import (
 	"github.com/la5nta/wl2k-go/transport/ardop"
 	"github.com/la5nta/wl2k-go/transport/ax25"
 	"github.com/la5nta/wl2k-go/transport/ax25/agwpe"
+	ax25kiss "github.com/la5nta/wl2k-go/transport/ax25/kiss"
 )
 
 func (a *App) Unlisten(param string) {
@@ -48,6 +49,8 @@ func (a *App) Listen(listenStr string) {
 			a.listenHub.Enable(TelnetListener{a})
 		case MethodAX25AGWPE:
 			a.listenHub.Enable(&AX25AGWPEListener{a: a})
+		case MethodAX25KISS:
+			a.listenHub.Enable(&AX25KISSListener{a: a})
 		case MethodAX25Linux:
 			a.listenHub.Enable(&AX25LinuxListener{a, nil})
 		case MethodVaraFM:
@@ -258,6 +261,51 @@ func (l *AX25AGWPEListener) BeaconStart() error {
 }
 
 func (l AX25AGWPEListener) BeaconStop() {
+	if l.stopBeacon != nil {
+		l.stopBeacon()
+	}
+}
+
+type AX25KISSListener struct {
+	a interface {
+		Config() cfg.Config
+		listenModem(string) (Modem, net.Listener, error)
+	}
+
+	tnc        *ax25kiss.TNC
+	stopBeacon func()
+}
+
+func (l *AX25KISSListener) Name() string { return MethodAX25KISS }
+
+func (l *AX25KISSListener) Init() (net.Listener, error) {
+	m, ln, err := l.a.listenModem(MethodAX25KISS)
+	if err != nil {
+		return nil, err
+	}
+	l.tnc = m.(*ax25kiss.TNC)
+	return ln, nil
+}
+
+func (l *AX25KISSListener) CurrentFreq() (Frequency, bool) { return 0, false }
+
+func (l *AX25KISSListener) BeaconStart() error {
+	b := l.a.Config().AX25.Beacon
+	interval := time.Duration(b.Every) * time.Second
+	if interval <= 0 {
+		return nil
+	}
+	m := l.tnc
+	l.stopBeacon = doEvery(interval, func() {
+		if err := m.SendUI([]byte(b.Message), b.Destination); err != nil {
+			log.Printf("%s beacon failed: %s", l.Name(), err)
+			l.stopBeacon()
+		}
+	})
+	return nil
+}
+
+func (l *AX25KISSListener) BeaconStop() {
 	if l.stopBeacon != nil {
 		l.stopBeacon()
 	}

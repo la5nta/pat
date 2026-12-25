@@ -49,6 +49,7 @@ const (
 	MethodAX25AGWPE     = MethodAX25 + "+agwpe"
 	MethodAX25Linux     = MethodAX25 + "+linux"
 	MethodAX25SerialTNC = MethodAX25 + "+serial-tnc"
+	MethodAX25KISS      = MethodAX25 + "+kiss"
 
 	// TODO: Remove after some release cycles (2023-05-21)
 	MethodSerialTNCDeprecated = "serial-tnc"

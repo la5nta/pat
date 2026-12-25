@@ -14,7 +14,7 @@ require (
 	github.com/harenber/Pat-PTB v0.0.1-beta2
 	github.com/harenber/ptc-go/v2 v2.2.5
 	github.com/hashicorp/go-version v1.9.0
-	github.com/jliphard/ratchet-hf/host-go v0.0.0-20261225020947-b9ec9629af36
+	github.com/jliphard/tincan v0.0.0-20261225170754-228ccddd7c5c
 	github.com/kelseyhightower/envconfig v1.4.0
 	github.com/la5nta/wl2k-go v1.0.3
 	github.com/microcosm-cc/bluemonday v1.0.27
@@ -42,4 +42,5 @@ require (
 	golang.org/x/telemetry v0.0.0-20260908163034-4bcc4b2ee518 // indirect
 	golang.org/x/tools v0.50.0 // indirect
 	golang.org/x/vuln v1.8.0 // indirect
+	google.golang.org/protobuf v1.36.6 // indirect
 )

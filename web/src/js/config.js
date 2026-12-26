@@ -505,10 +505,18 @@ $(document).ready(function() {
     // Create working copy from original
     const updatedConfig = JSON.parse(JSON.stringify(originalConfig));
 
-    // Update listen methods from checkboxes
-    updatedConfig.listen = $('input[name="listen_methods[]"]:checked').map(function() {
+    // Update listen methods from checkboxes. Methods without a checkbox
+    // (e.g. transport schemes added outside this page) are retained.
+    const checkboxListenMethods = $('input[name="listen_methods[]"]').map(function() {
       return $(this).val();
     }).get();
+    const selectedListenMethods = $('input[name="listen_methods[]"]:checked').map(function() {
+      return $(this).val();
+    }).get();
+    const unknownListenMethods = (originalConfig.listen || []).filter(
+      method => !checkboxListenMethods.includes(method)
+    );
+    updatedConfig.listen = [...new Set([...selectedListenMethods, ...unknownListenMethods])];
 
     // Update GUI-managed fields
     updatedConfig.mycall = $('#mycall').val();

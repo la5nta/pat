@@ -14,7 +14,7 @@ require (
 	github.com/harenber/Pat-PTB v0.0.1-beta2
 	github.com/harenber/ptc-go/v2 v2.2.5
 	github.com/hashicorp/go-version v1.9.0
-	github.com/jliphard/tincan v0.0.0-20261225170754-228ccddd7c5c
+	github.com/jliphard/tincan v0.0.0-20261227183210-215f077b6e28
 	github.com/kelseyhightower/envconfig v1.4.0
 	github.com/la5nta/wl2k-go v1.0.3
 	github.com/microcosm-cc/bluemonday v1.0.27

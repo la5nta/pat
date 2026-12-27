@@ -41,6 +41,8 @@ github.com/howeyc/crc16 v0.0.0-20171223171357-2b2a61e366a6 h1:IIVxLyDUYErC950b8k
 github.com/howeyc/crc16 v0.0.0-20171223171357-2b2a61e366a6/go.mod h1:JslaLRrzGsOKJgFEPBP65Whn+rdwDQSk0I0MCRFe2Zw=
 github.com/jliphard/tincan v0.0.0-20261225170754-228ccddd7c5c h1:RkPRiL/ddMsUQCFPiazfKgGxGHvsGGMjjdySgROrfF0=
 github.com/jliphard/tincan v0.0.0-20261225170754-228ccddd7c5c/go.mod h1:Gggk7hjLdycDRs9a++e8EI+7sFn272AcnRaSyFnWRJo=
+github.com/jliphard/tincan v0.0.0-20261227183210-215f077b6e28 h1:2wN6ZQpah0hz1ZztxorQsoDP7EZwtZrxzj+59VSSV5k=
+github.com/jliphard/tincan v0.0.0-20261227183210-215f077b6e28/go.mod h1:Gggk7hjLdycDRs9a++e8EI+7sFn272AcnRaSyFnWRJo=
 github.com/kelseyhightower/envconfig v1.4.0 h1:Im6hONhd3pLkfDFsbRgu68RDNkGF1r3dvMUtDTo2cv8=
 github.com/kelseyhightower/envconfig v1.4.0/go.mod h1:cccZRl6mQpaq41TPp5QxidR+Sa3axMbJDNb//FQX6Gg=
 github.com/kr/pretty v0.2.1/go.mod h1:ipq/a2n7PKx3OHsz4KJII5eveXtPO4qwEXGdVfWzfnI=

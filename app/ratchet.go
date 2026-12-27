@@ -20,7 +20,13 @@ func (m ratchetModem) DialURLContext(ctx context.Context, url *transport.URL) (n
 	if url.Scheme != MethodRatchet {
 		return nil, transport.ErrUnsupportedScheme
 	}
-	return m.DialContext(ctx, url.Target)
+	// The URL carries the call sign to dial as: the station's own, or for a
+	// radio-only session the station's own with -T. A modem speaking version
+	// 1 of Tincan has no way to be told and calls as the station itself.
+	if url.User == nil || m.Welcome().Version < 2 {
+		return m.DialContext(ctx, url.Target)
+	}
+	return m.DialAs(ctx, url.User.Username(), url.Target)
 }
 
 func (a *App) openRatchet() (Modem, error) {

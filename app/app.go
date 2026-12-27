@@ -36,10 +36,11 @@ import (
 )
 
 const (
-	MethodArdop  = "ardop"
-	MethodTelnet = "telnet"
-	MethodVaraHF = "varahf"
-	MethodVaraFM = "varafm"
+	MethodArdop   = "ardop"
+	MethodTelnet  = "telnet"
+	MethodVaraHF  = "varahf"
+	MethodVaraFM  = "varafm"
+	MethodRatchet = "ratchet"
 
 	MethodPactor       = "pactor"
 	MethodPactorSerial = MethodPactor + "+serial"
@@ -147,6 +148,8 @@ func (a *App) VFOForTransport(transport string) (vfo hamlib.VFO, rigName string,
 		rig = a.config.VaraHF.Rig
 	case transport == MethodVaraFM:
 		rig = a.config.VaraFM.Rig
+	case transport == MethodRatchet:
+		rig = a.config.Ratchet.Rig
 	default:
 		return vfo, "", false, fmt.Errorf("not supported with transport '%s'", transport)
 	}

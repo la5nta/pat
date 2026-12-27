@@ -384,6 +384,34 @@
                         <div class="panel panel-default">
                           <div class="panel-heading">
                             <h4 class="panel-title">
+                              <a data-toggle="collapse" href="#ratchetCollapse">Ratchet (experimental)</a>
+                            </h4>
+                          </div>
+                          <div id="ratchetCollapse" class="panel-collapse collapse">
+                            <div class="panel-body">
+                              <div class="checkbox">
+                                <label>
+                                  <input type="checkbox" name="listen_methods[]" value="ratchet">
+                                  Listen for inbound P2P traffic
+                                </label>
+                              </div>
+                              <div class="form-group">
+                                <label for="ratchet_addr">Modem Address</label>
+                                <input type="text" class="form-control" id="ratchet_addr" placeholder="localhost:7300"
+                                  name="ratchet_addr">
+                              </div>
+                              <div class="form-group">
+                                <label for="ratchet_rig">Rig</label>
+                                <select class="form-control rig-select" id="ratchet_rig" name="ratchet_rig">
+                                  <option value="">None</option>
+                                </select>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                        <div class="panel panel-default">
+                          <div class="panel-heading">
+                            <h4 class="panel-title">
                               <a data-toggle="collapse" href="#telnetCollapse">Telnet</a>
                             </h4>
                           </div>

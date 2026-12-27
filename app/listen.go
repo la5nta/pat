@@ -56,6 +56,8 @@ func (a *App) Listen(listenStr string) {
 			a.listenHub.Enable(VaraHFListener{a})
 		case MethodPactorPTB:
 			a.listenHub.Enable(PTBListener{a})
+		case MethodRatchet:
+			a.listenHub.Enable(RatchetListener{a})
 		case MethodAX25SerialTNC, MethodSerialTNCDeprecated, MethodPactorSerial:
 			log.Printf("%s listen not implemented, ignoring.", method)
 		default:
@@ -191,6 +193,28 @@ func (l VaraHFListener) Init() (net.Listener, error) {
 
 func (l VaraHFListener) CurrentFreq() (Frequency, bool) {
 	if rig, ok := l.a.VFOForRig(l.a.Config().VaraHF.Rig); ok {
+		f, _ := rig.GetFreq()
+		return Frequency(f), ok
+	}
+	return 0, false
+}
+
+type RatchetListener struct {
+	a interface {
+		Config() cfg.Config
+		VFOForRig(string) (hamlib.VFO, bool)
+		listenModem(string) (Modem, net.Listener, error)
+	}
+}
+
+func (l RatchetListener) Name() string { return MethodRatchet }
+func (l RatchetListener) Init() (net.Listener, error) {
+	_, ln, err := l.a.listenModem(MethodRatchet)
+	return ln, err
+}
+
+func (l RatchetListener) CurrentFreq() (Frequency, bool) {
+	if rig, ok := l.a.VFOForRig(l.a.Config().Ratchet.Rig); ok {
 		f, _ := rig.GetFreq()
 		return Frequency(f), ok
 	}

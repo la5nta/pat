@@ -257,6 +257,7 @@ func (a *App) newModemHub() *ModemHub {
 		MethodArdop:         a.openARDOP,
 		MethodVaraHF:        a.openVARAHF,
 		MethodVaraFM:        a.openVARAFM,
+		MethodRatchet:       a.openRatchet,
 		MethodAX25AGWPE:     a.openAGWPE,
 		MethodPactorSerial:  a.openPactor,
 		MethodPactorPTB:     a.openPTB,

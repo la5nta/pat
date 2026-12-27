@@ -70,6 +70,7 @@ Copyright (c) 2020 Martin Hebnes Pedersen LA5NTA
 * KE8HMG - Andrew Huebner
 * KI7RMJ - Rainer Grosskopf
 * KM6LBU - Robert Hernandez
+* KO6QNJ - Jan Liphardt
 * LA3QMA - Kai Günter Brandt
 * LA4TTA - Erlend Grimseid
 * LA5NTA - Martin Hebnes Pedersen

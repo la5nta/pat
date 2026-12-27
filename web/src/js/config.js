@@ -397,6 +397,7 @@ $(document).ready(function() {
       $('#vara_hf_addr').val(config.varahf.addr);
       $('#vara_hf_bandwidth').val(config.varahf.bandwidth || '').selectpicker('refresh');
       $('#vara_fm_addr').val(config.varafm.addr);
+      $('#ratchet_addr').val(config.ratchet.addr);
 
       // Populate transport rig selections
       $('#ardop_rig').val(config.ardop.rig);
@@ -407,6 +408,7 @@ $(document).ready(function() {
       $('#vara_hf_ptt_ctrl').prop('checked', config.varahf.ptt_ctrl);
       $('#vara_fm_rig').val(config.varafm.rig);
       $('#vara_fm_ptt_ctrl').prop('checked', config.varafm.ptt_ctrl);
+      $('#ratchet_rig').val(config.ratchet.rig);
 
       // Populate telnet config
       $('#telnet_listen_addr').val(config.telnet.listen_addr);
@@ -576,6 +578,12 @@ $(document).ready(function() {
       addr: $('#vara_fm_addr').val(),
       rig: $('#vara_fm_rig').val(),
       ptt_ctrl: $('#vara_fm_ptt_ctrl').is(':checked')
+    };
+    // Merge ratchet config with existing values
+    updatedConfig.ratchet = {
+      ...originalConfig.ratchet,
+      addr: $('#ratchet_addr').val(),
+      rig: $('#ratchet_rig').val()
     };
     // Merge telnet config with existing values
     updatedConfig.telnet = {

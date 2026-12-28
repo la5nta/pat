@@ -16,7 +16,7 @@ require (
 	github.com/hashicorp/go-version v1.9.0
 	github.com/jliphard/tincan v0.0.0-20261227183210-215f077b6e28
 	github.com/kelseyhightower/envconfig v1.4.0
-	github.com/la5nta/wl2k-go v1.1.0
+	github.com/la5nta/wl2k-go v1.1.1
 	github.com/microcosm-cc/bluemonday v1.0.27
 	github.com/n8jja/Pat-Vara v1.2.0
 	github.com/pd0mz/go-maidenhead v1.0.0
@@ -29,7 +29,7 @@ require (
 
 require (
 	dario.cat/mergo v1.0.2 // indirect
-	git.dl1thm.de/harenber/ax25engine v0.0.1-beta2 // indirect
+	git.dl1thm.de/harenber/ax25engine v0.0.1-beta4 // indirect
 	github.com/aymerick/douceur v0.2.0 // indirect
 	github.com/clipperhouse/uax29/v2 v2.7.0 // indirect
 	github.com/gorilla/css v1.0.1 // indirect

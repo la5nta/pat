@@ -788,6 +788,9 @@ $(document).ready(function() {
   $('#addRig').click(function() {
     const newRow = $('.rig-row').first().clone();
     newRow.find('input').val('');
+    newRow.find('.rig-address').val('127.0.0.1:4532');
+    newRow.find('.rig-network').val('tcp');
+    newRow.find('.rig-vfo').val('');
     newRow.find('.rig-name').on('input', updateRigSelects); // Add input listener
     $('#rigsContainer').append(newRow);
     updateRigSelects(); // Refresh selects after adding

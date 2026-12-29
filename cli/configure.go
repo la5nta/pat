@@ -25,7 +25,7 @@ func ConfigureHandle(ctx context.Context, a *app.App, args []string) {
 		}
 	}
 
-	if err != nil || config.MyCall == "" || config.Locator == "" {
+	if (err != nil || config.MyCall == "" || config.Locator == "") && isTerminal(os.Stdin) {
 		fmt.Println("Hello there! Do you want to be guided through the basic setup?")
 		ans := strings.ToLower(prompt(fmt.Sprintf("Run '%s init'?", os.Args[0]), "Y", "n"))
 		if ans == "y" || ans == "yes" {

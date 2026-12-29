@@ -46,3 +46,15 @@ jobs:
         run: go tool govulncheck ./...
       - name: Build
         run: ./make.bash
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Setup Go 1.x
+        uses: actions/setup-go@v6
+        with:
+          go-version: '1.x'
+          check-latest: true
+          cache: true
+      - name: Build (android/arm64)
+        run: CGO_ENABLED=0 GOOS=android GOARCH=arm64 go build ./...

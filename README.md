@@ -7,31 +7,31 @@
 
 Pat is a cross platform Winlink client with basic messaging capabilities.
 
-It is the primary sandbox/prototype application for the [wl2k-go](https://github.com/la5nta/wl2k-go) project, and provides both a command line interface and a responsive (mobile-friendly) web interface.
+It is built on the [wl2k-go](https://github.com/la5nta/wl2k-go) library, and provides both a command line interface and a responsive (mobile-friendly) web interface.
 
-It is mainly developed for Linux, but is also known to run on OS X, Windows and Android.
+It is mainly developed for Linux, but is also known to run on macOS, Windows and Android.
 
 #### Features
-* Message composer/reader (basic mailbox functionality).
-* Auto-shrink image attachments.
-* Post position reports with location from local GPS, browser location or manual entry.
-* Rig control (using hamlib).
-* CRON-like syntax for execution of scheduled commands (e.g. QSY or connect).
-* Built in http-server with web interface (mobile friendly).
-* Git style command line interface.
-* Listen for P2P connections using multiple modes concurrently.
-* AX.25, telnet, PACTOR and ARDOP support.
-* Experimental gzip message compression (See "Gzip experiment" below).
+* Message composer/reader with attachments, reply-all, forwarding and automatic image shrinking.
+* VARA HF/FM, ARDOP, PACTOR (serial TNC or PTB), Mercury, Ratchet (experimental), AX.25 (Linux native, AGWPE, serial TNC or KISS) and telnet support.
+* Winlink forms and templates with a searchable, browser-based form catalog.
+* RMS gateway list with mode/band/target filters, distance and link-quality sorting, offline map view and VOACAP propagation prediction.
+* Experimental service codes: Aether HF, Data2G, Ion HF, Mercury, MODEM73 and VardeFM.
+* Position reports using local GPS, browser location or manual entry, with offline map view.
+* Rig control (using Hamlib), scheduled commands and connect aliases.
+* Responsive web interface (with notifications and dark/light theme) and command line interface.
+* Concurrent multi-mode P2P listening.
+* Experimental gzip message compression (see "Gzip experiment" below).
 
 ##### Example
 ```
 martinhpedersen@duo:~$ pat interactive
-> listen winmor,telnet-p2p,ax25
-2015/02/03 10:33:10 Listening for incoming traffic (winmor,telnet-p2p,ax25)...
-> connect winmor:///LA3F
-2015/02/03 10:34:28 Connecting to winmor:LA3F...
-2015/02/03 10:34:33 Connected to WINMOR:LA3F
-RMS Trimode 1.3.3.0 Follo.SE Oslo. Pactor & Winmor Hybrid Gateway
+> listen ardop,telnet-p2p,ax25
+2015/02/03 10:33:10 Listening for incoming traffic (ardop,telnet-p2p,ax25)...
+> connect ardop:///LA3F
+2015/02/03 10:34:28 Connecting to ardop:LA3F...
+2015/02/03 10:34:33 Connected to ARDOP:LA3F
+RMS Trimode 1.3.3.0 Follo.SE Oslo. Pactor & ARDOP Hybrid Gateway
 LA5NTA has 117 minutes remaining with LA3F
 [WL2K-2.8.4.8-B2FWIHJM$]
 Wien CMS via LA3F >

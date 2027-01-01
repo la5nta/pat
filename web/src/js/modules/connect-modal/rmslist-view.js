@@ -1,4 +1,5 @@
 import $ from 'jquery';
+import { alert } from '../utils';
 import { PredictionPopover } from './prediction-popover';
 import { PredictionModal } from './prediction-modal';
 import { MapView } from './map-view';
@@ -74,6 +75,14 @@ class RmslistView {
 
     this.$els.modeSearch.change(() => {
       this.updateRmslist();
+    });
+    $('#updateRmslistInternet').click((e) => {
+      e.preventDefault();
+      $('#updateRmslistButton').click();
+    });
+    $('#requestRmslistViaRadioButton').click((e) => {
+      e.preventDefault();
+      this.requestViaRadio();
     });
 
     this.$els.bandSearch.change(() => {
@@ -181,6 +190,14 @@ class RmslistView {
 
     // Refresh the RMS list with the new filter
     this.updateRmslist();
+  }
+
+  requestViaRadio() {
+    const mode = this.$els.modeSearch.val() || 'anyall';
+    if (mode === 'anyall' && !confirm('Request the list for all modes? The reply is several times larger than for a single mode (about 140 kB compressed), and may take very long to receive over HF.')) return;
+    $.post('/api/rmslist/request', { mode })
+      .done(() => alert('Request posted to the outbox. Connect to send it, then connect again later to receive the updated list.'))
+      .fail((xhr) => alert('Request failed: ' + xhr.responseText));
   }
 
   updateRmslist(forceDownload) {

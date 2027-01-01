@@ -77,13 +77,22 @@ func (m NotifyMBox) ProcessInbound(msgs ...*fbb.Message) error {
 	return nil
 }
 
+func (m NotifyMBox) GetInboundAnswer(p fbb.Proposal) fbb.ProposalAnswer {
+	answer := m.MBoxHandler.GetInboundAnswer(p)
+	// These are archived on arrival, so the mailbox handler doesn't see them if offered again after a lost link.
+	if answer == fbb.Accept && m.isArchivedRMSListReply(p.MID()) {
+		return fbb.Reject
+	}
+	return answer
+}
+
 func (m NotifyMBox) GetInboundAnswers(p []fbb.Proposal) []fbb.ProposalAnswer {
 	answers := make([]fbb.ProposalAnswer, len(p))
 	var outsideLimit bool
 	var hasAccountActivation bool
 	for idx, p := range p {
 		answers[idx] = m.GetInboundAnswer(p)
-		outsideLimit = outsideLimit || p.CompressedSize() >= m.config.AutoDownloadSizeLimit
+		outsideLimit = outsideLimit || (answers[idx] == fbb.Accept && p.CompressedSize() >= m.config.AutoDownloadSizeLimit)
 		if pm := p.PendingMessage(); pm != nil {
 			hasAccountActivation = hasAccountActivation || isAccountActivation(pm.From, pm.Subject)
 		}

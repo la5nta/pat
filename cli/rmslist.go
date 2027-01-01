@@ -22,7 +22,17 @@ func RMSListHandle(ctx context.Context, a *app.App, args []string) {
 	forceDownload := set.BoolP("force-download", "d", false, "")
 	byDistance := set.BoolP("sort-distance", "s", false, "")
 	byLinkQuality := set.BoolP("sort-link-quality", "q", false, "Sort by predicted link quality")
+	viaRF := set.StringP("request-via-radio", "r", "", "")
 	set.Parse(args)
+
+	if *viaRF != "" {
+		mids, err := a.RequestRMSListViaRF(strings.ToLower(*viaRF))
+		if err != nil {
+			log.Fatal(err)
+		}
+		fmt.Printf("Request %s posted to outbox. Connect twice: once to send it, and again later to receive the reply.\n", strings.Join(mids, " and "))
+		return
+	}
 
 	var query string
 	if len(set.Args()) > 0 {
@@ -30,7 +40,7 @@ func RMSListHandle(ctx context.Context, a *app.App, args []string) {
 	}
 
 	*mode = strings.ToLower(*mode)
-	rList, err := a.ReadRMSList(ctx, *forceDownload, func(rms app.RMS) bool {
+	rList, err := a.ReadRMSList(ctx, *forceDownload, *mode, func(rms app.RMS) bool {
 		switch {
 		case query != "" && !strings.HasPrefix(rms.Callsign, query):
 			return false

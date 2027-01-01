@@ -111,6 +111,7 @@ func NewHandler(app *app.App) *Handler {
 	r.HandleFunc("/api/coords_to_locator", h.coordsToLocatorHandler).Methods("POST")
 	r.HandleFunc("/api/qsy", h.qsyHandler).Methods("POST")
 	r.HandleFunc("/api/rmslist", h.rmslistHandler).Methods("GET")
+	r.HandleFunc("/api/rmslist/request", h.rmslistRequestHandler).Methods("POST")
 
 	r.HandleFunc("/api/config", h.configHandler).Methods("GET", "PUT")
 	r.HandleFunc("/api/config/connect_aliases", h.connectAliasesHandler).Methods("GET")
@@ -292,6 +293,16 @@ func (h Handler) bandwidthsHandler(w http.ResponseWriter, req *http.Request) {
 	_ = json.NewEncoder(w).Encode(resp)
 }
 
+func (h Handler) rmslistRequestHandler(w http.ResponseWriter, req *http.Request) {
+	mids, err := h.RequestRMSListViaRF(strings.ToLower(req.FormValue("mode")))
+	if err != nil {
+		log.Println(err)
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+	json.NewEncoder(w).Encode(map[string][]string{"mids": mids})
+}
+
 func (h Handler) rmslistHandler(w http.ResponseWriter, req *http.Request) {
 	var (
 		forceDownload, _ = strconv.ParseBool(req.FormValue("force-download"))
@@ -299,7 +310,7 @@ func (h Handler) rmslistHandler(w http.ResponseWriter, req *http.Request) {
 		mode             = strings.ToLower(req.FormValue("mode"))
 		prefix           = strings.ToUpper(req.FormValue("prefix"))
 	)
-	list, err := h.ReadRMSList(req.Context(), forceDownload, func(r app.RMS) bool {
+	list, err := h.ReadRMSList(req.Context(), forceDownload, mode, func(r app.RMS) bool {
 		switch {
 		case r.URL == nil:
 			return false

@@ -12,6 +12,7 @@ import (
 	"log"
 	"math"
 	"net/url"
+	"os"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -107,7 +108,10 @@ func (r ByDist) Less(i, j int) bool {
 	return r[i].Freq < r[j].Freq
 }
 
-func (a *App) ReadRMSList(ctx context.Context, forceDownload bool, filterFn func(rms RMS) (keep bool)) ([]RMS, error) {
+// ReadRMSList returns the cached RMS list entries accepted by filterFn.
+//
+// If forceDownload is set, the given mode (or all modes if empty) is first updated from winlink.org.
+func (a *App) ReadRMSList(ctx context.Context, forceDownload bool, mode string, filterFn func(rms RMS) (keep bool)) ([]RMS, error) {
 	hasLocator := a.config.Locator.Valid()
 	me, _ := a.config.Locator.Point()
 	if !hasLocator {
@@ -134,22 +138,29 @@ func (a *App) ReadRMSList(ctx context.Context, forceDownload bool, filterFn func
 		}
 	}
 
-	fileName := "rmslist"
-	isDefaultServiceCode := len(a.config.ServiceCodes) == 1 && a.config.ServiceCodes[0] == "PUBLIC"
-	if !isDefaultServiceCode {
-		fileName += "-" + strings.Join(a.config.ServiceCodes, "-")
-	}
-	filePath := filepath.Join(directories.DataDir(), fileName+".json")
-	debug.Printf("RMS list file is %s", filePath)
+	debug.Printf("RMS list file is %s", a.rmsListPath())
 
-	f, err := cmsapi.GetGatewayStatusCached(ctx, filePath, forceDownload, a.config.ServiceCodes...)
+	if forceDownload {
+		for _, m := range a.downloadModes(mode) {
+			if err := a.downloadRMSListMode(ctx, m); err != nil {
+				return nil, err
+			}
+		}
+	}
+
+	status, err := a.loadRMSListCache(ctx)
 	if err != nil {
 		return nil, err
 	}
-	defer f.Close()
-	var status cmsapi.GatewayStatus
-	if err = json.NewDecoder(f).Decode(&status); err != nil {
-		return nil, err
+	if status.Embedded && a.retryDownload(forceDownload) {
+		// A radio reply was merged with the embedded list. Get the real one as soon as we're online.
+		dlCtx, cancel := context.WithTimeout(ctx, 15*time.Second)
+		defer cancel()
+		if err := a.downloadRMSListMode(dlCtx, "anyall"); err != nil {
+			log.Printf("Download failed: %v. Some modes are from the embedded list.", err)
+		} else if status, err = a.loadRMSListCache(ctx); err != nil {
+			return nil, err
+		}
 	}
 
 	slice := []RMS{}
@@ -226,6 +237,50 @@ func (a *App) ReadRMSList(ctx context.Context, forceDownload bool, filterFn func
 	})
 
 	return slice, nil
+}
+
+// retryDownload limits how often an offline user has to wait for a download to fail.
+func (a *App) retryDownload(force bool) bool {
+	a.rmsListMu.Lock()
+	defer a.rmsListMu.Unlock()
+	status, err := cmsapi.LocalGatewayStatus(a.rmsListPath(), a.isConfigured)
+	if err != nil {
+		return true
+	}
+	// The time may be in the future if the clock was wrong.
+	if since := time.Since(status.Retried); !force && since >= 0 && since < 5*time.Minute {
+		return false
+	}
+	status.Retried = time.Now()
+	if err := a.writeRMSListCache(status); err != nil {
+		debug.Printf("Could not store time of download attempt: %v", err)
+	}
+	return true
+}
+
+// loadRMSListCache returns the cached list. If there is none, it is downloaded or based on the embedded list.
+func (a *App) loadRMSListCache(ctx context.Context) (status cmsapi.GatewayStatus, err error) {
+	a.rmsListMu.Lock()
+	b, err := os.ReadFile(a.rmsListPath())
+	a.rmsListMu.Unlock()
+	if err == nil {
+		err = json.Unmarshal(b, &status)
+		return status, err
+	}
+
+	err = a.downloadRMSListMode(ctx, "anyall")
+	if err != nil {
+		log.Printf("Download failed: %v. Using the embedded list.", err)
+	}
+	a.rmsListMu.Lock()
+	defer a.rmsListMu.Unlock()
+	status, readErr := cmsapi.LocalGatewayStatus(a.rmsListPath(), a.isConfigured)
+	if err == nil || readErr != nil {
+		return status, readErr
+	}
+	status.Retried = time.Now()
+	err = a.writeRMSListCache(status)
+	return status, err
 }
 
 func getSSN(ctx context.Context, now time.Time) (int, error) {
